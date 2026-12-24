@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather Gage: night raid</title>
+<style>
+:root { --ink: #221a14; --paper: #ecdfbd; --paper2: #dccb9f; --brass: #c8963e; --red: #a8281f; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1a2a; color: var(--ink); -webkit-user-select: none; user-select: none; font: 500 14px/1.4 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.card { position: fixed; background: var(--paper); border: 1px solid var(--ink); outline: 1px solid var(--paper2); outline-offset: -4px; padding: 12px 14px; }
+button { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); min-height: 40px; padding: 0 14px; cursor: pointer; } button:hover { background: #f7eed4; } button:disabled { opacity: .55; cursor: default; } :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.fine { font-size: 13px; color: #55463a; } #nogl { position: fixed; inset: 0; display: grid; place-content: center; background: var(--paper); font-size: 18px; }
+/*RAIDCSS*/
+/*DUELCSS*/
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="A Spanish colonial town by night, seen from above"></canvas>
+<!--RAID-->
+<!--DUEL-->
+<div id="nogl" hidden>This browser can't draw 3D (WebGL 2). Update it, or turn on graphics acceleration.</div>
+<script>/*CODE*/</script>
+</body>
+</html>

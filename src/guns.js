@@ -1,0 +1,87 @@
+// Broadsides: loading, laying, flight and damage. No drawing in here. Dice stay hidden, as everywhere else.
+import { TUNE, clamp, wrap180 } from './sailing.js';
+import { spirit, HEAVY } from './rig.js';
+import { YARD } from './yard.js';
+import { longOf, manned, typeOf } from './types.js';
+import { canLoad, spend } from './locker.js';
+
+export const SHOT = {
+  round: { name: 'Round', range: 400, speed: 160, hull: [3, 6], rig: [0, 2], crew: [0, 2], aloft: 0.2, lift: 0, strain: 0.25 },
+  chain: { name: 'Chain', range: 200, speed: 120, hull: [0, 1], rig: [5, 9], crew: [0, 1], aloft: 0.75, lift: 7, strain: 1 },
+  grape: { name: 'Grape', range: 120, speed: 140, hull: [0, 0], rig: [0, 1], crew: [4, 8], aloft: 0.05, lift: 0.8, strain: 0 },
+};
+export const GUNS = { reload: 15, gravity: 20, train: 12, awash: 20, spread: [2.4, 1.5, 0.9], lay: [0.10, 0.06, 0.03] };
+const rad = Math.PI / 180;
+// Each hit aloft adds strain, and every chain hit rolls against the strain so far: about 1% for the first, more each time.
+export const FALL = { mast: 0.012, topmast: 0.03 };
+export const newGuns = () => ({ out: false, run: 0, port: { load: 1, shot: 'round' }, stbd: { load: 1, shot: 'round' } });
+const roll = (rng, [a, b]) => a + rng() * (b - a), bell = (rng) => (rng() + rng() + rng() - 1.5) * 1.15;
+export const awash = (s, side) => side * s.heel < -GUNS.awash;
+export function chooseShot(s, side, kind) { // each broadside is loaded on its own; changing its shot means drawing and loading again
+  const g = side < 0 ? s.guns.port : s.guns.stbd; if (g.shot === kind) return true; if (!canLoad(s, side, kind)) return false; g.shot = kind; g.load = 0; return true;
+}
+/** Hands for the guns: fewer when men are down, or aloft minding a full press of sail. Battle sail and less frees them. */
+export const gunners = (s) => (0.4 + 0.6 * manned(s)) * (1.15 - 0.3 * clamp(s.set - 3, 0, 1)) * (s.hired?.gunner ? 1.12 : 1);
+// shot through the canvas: each time the rigging falls past a mark, a sail goes
+const TEARS = [[75, 'main', 0.5], [60, 'head', 0.5], [52, 'top', 0.5], [45, 'main', 0], [32, 'head', 0]];
+const tear = (s, was) => { for (const [mark, k, v] of TEARS) if (was >= mark && s.rigging < mark) s.rig[k] = Math.min(s.rig[k], v); };
+export function stepGuns(s, dt, env) {
+  s.guns.run = clamp(s.guns.run + (s.guns.out ? 1 : -1) * dt * HEAVY.pace[env.crew] * spirit(s) / 2, 0, 1);
+  const hands = s.ground?.work || s.repair || s.plug ? 0.5 : 1;       // hands at other work load slowly
+  for (const g of [s.guns.port, s.guns.stbd]) g.load = Math.min(1, g.load + dt * HEAVY.pace[env.crew] * spirit(s) * hands * gunners(s) * (env.ease?.load ?? 1) * (s.fit?.guns ? YARD.load : 1) / GUNS.reload);
+}
+/** Bearing and range of the target from one broadside. */
+export function sight(s, side, t) {
+  // good gunners lead a moving target: they aim at where she will be when the shot arrives
+  const kind = SHOT[(side < 0 ? s.guns.port : s.guns.stbd).shot], run = Math.max(0, t.speed) * 0.5144 * TUNE.timeScale * (Math.hypot(t.x - s.x, t.z - s.z) / kind.speed + 0.22);
+  const dx = t.x + Math.sin(t.heading * rad) * run - s.x - Math.sin(s.heading * rad) * Math.max(0, s.speed) * 0.34, dz = t.z - Math.cos(t.heading * rad) * run - s.z + Math.cos(s.heading * rad) * Math.max(0, s.speed) * 0.34, dist = Math.hypot(dx, dz), off = wrap180(Math.atan2(dx, -dz) / rad - s.heading - side * 90);
+  return { dist, off, bears: Math.abs(off) <= 20 && dist < kind.range * 1.1 };
+}
+export function fire(s, side, t, env) {
+  const g = side < 0 ? s.guns.port : s.guns.stbd;
+  if (s.guns.run < 1) return { ok: false, why: s.guns.out ? 'Still running out!' : 'Run out the guns first.' };
+  if (g.load < 1) return { ok: false, why: 'Still loading!' }; if (awash(s, side)) return { ok: false, why: 'Lee ports are under water! Ease her upright first.' };
+  const kind = SHOT[g.shot], look = t && sight(s, side, t), aim = look?.bears ? clamp(look.off, -GUNS.train, GUNS.train) : 0, dist = look?.bears ? look.dist : kind.range * 0.7;
+  g.load = 0; const shot = g.shot, dry = spend(s, side, shot) ? shot : null; if (dry) g.shot = 'round'; // that was the last of it
+  const wide = GUNS.spread[env.crew] * (env.ease?.wide ?? 1) * (s.fit?.guns ? YARD.wide : 1) * (1 + clamp(Math.abs(t?.speed ?? 0) / 7, 0, 1.3)); // a ship under way is a harder mark
+  const h = s.heading * rad, T0 = typeOf(s), out = 0.35 + 3.25 * T0.wide, shells = T0.places.slice(0, s.battery ?? 5).map((z, i) => {
+    const d = (s.heading + side * 90 + aim + bell(env.rng) * wide) * rad, T = dist / kind.speed, y = 1.6 * T0.tall;
+    // heel lifts the windward guns and drops the lee ones; good gunners allow for most of it
+    const tilt = side * s.heel * GUNS.lay[env.crew] + bell(env.rng) * wide * 0.55;
+    return { shot, side, gun: i, wait: 0.01 + i * 0.11, age: 0, x: s.x + Math.cos(h) * side * out - Math.sin(h) * z, z: s.z + Math.sin(h) * side * out + Math.cos(h) * z, y, x0: s.x, z0: s.z, from: s,
+      vx: Math.sin(d) * kind.speed, vz: -Math.cos(d) * kind.speed, vy: GUNS.gravity * T / 2 + kind.lift / Math.max(0.2, T) + tilt * rad * kind.speed };
+  });
+  return { ok: true, shells, dry };
+}
+export const newHulk = (x, z, heading) => ({ x, z, x0: x, z0: z, vx: 0, vz: 0, turn: 0, speed: 0, heading, hull: 100, rigging: 100, crew: 100, gone: 0, struck: false, strain: 0, topmast: true, mast: true });
+/** target: one ship, or a list of ships that any of these shots may strike. */
+export function stepShells(shells, target, dt, env) {
+  const out = [], targets = Array.isArray(target) ? target : [target];
+  for (const b of shells) {
+    if (b.wait > 0) { b.wait -= dt; if (b.wait <= 0) { const u = b.from.x - b.x0, v = b.from.z - b.z0; b.x += u; b.z += v; b.x0 += u; b.z0 += v; out.push({ type: 'bang', b }); } continue; } // the gun has moved on with the ship
+    b.age += dt; const n = 4, q = dt / n;
+    for (let k = 0; k < n && !b.done; k++) {
+      b.vy -= GUNS.gravity * q; b.x += b.vx * q; b.y += b.vy * q; b.z += b.vz * q;
+      for (const t of targets) if (t && !t.gone && !b.done) {
+        const h = t.heading * rad, dx = b.x - t.x, dz = b.z - t.z, lx = dx * Math.cos(h) + dz * Math.sin(h), lz = -dx * Math.sin(h) + dz * Math.cos(h);
+        const Q = typeOf(t), L = longOf(t), lw = lz / L, rail = 2.9 * Q.tall, hullHit = Math.abs(lw) < 9.4 && Math.abs(lx) < 3.3 * Q.wide * (1 - Math.max(0, -lw - 4) / 9) && b.y > -0.3 && b.y < rail, high = Math.abs(lx) < 2.6 * Q.wide && lw > -14 && lw < 12 && b.y >= rail && b.y < (t.mast ? 16.1 : 1.1) + rail;
+        if (hullHit && env.spare?.(t)) { b.done = true; out.push({ type: 'spared', b, t }); continue; } /* a friend: no harm done */
+        if (hullHit || (high && !env.spare?.(t) && !b.tried && (b.tried = true) && env.rng() < SHOT[b.shot].aloft)) {
+          const a = Math.abs(wrap180(Math.atan2(b.vx, -b.vz) / rad - t.heading)), rake = a < 30 ? 'stern' : a > 150 ? 'bow' : null, K = SHOT[b.shot], far = clamp(1.25 - Math.hypot(b.x - b.x0, b.z - b.z0) / K.range / 1.6, 0.25, 1) * (b.from.heavy ?? typeOf(b.from).weight ?? 1);
+          const m = rake === 'stern' ? 2.6 : rake ? 1.9 : 1, r = env.rng, was = t.rigging;
+          t.hull -= roll(r, K.hull) * (hullHit ? 1 : 0) * far * (rake ? 1.15 : 1) * (t.moored?.beach ? 0.6 : 1) / Q.tough; t.crew -= roll(r, K.crew) * (hullHit ? m : 0.4) * far * Math.max(1, t.crew / 100) ** 0.8 * (t.hired?.surgeon ? 0.7 : 1); t.rigging -= roll(r, K.rig) * (hullHit ? 0.35 : 1) * far / Q.tough;
+          for (const k of ['hull', 'crew', 'rigging']) t[k] = clamp(t[k], 0, k === 'crew' ? 900 : 100);
+          if (t.rig) { tear(t, was); t.morale = clamp(t.morale - (rake ? 0.8 : 0.4), 0, 100); }
+          if (!hullHit && t.mast && K.strain) {
+            t.strain += K.strain * far / Q.tough; const p = t.strain * K.strain;
+            if (r() < FALL.mast * p) { t.mast = t.topmast = false; t.rigging = Math.min(t.rigging, 8); out.push({ type: 'mast', b, t }); }
+            else if (t.topmast && r() < FALL.topmast * p) { t.topmast = false; t.rigging = Math.min(t.rigging, 60); out.push({ type: 'topmast', b, t }); }
+          }
+          b.done = true; out.push({ type: 'hit', b, t, lx, lz, rake, hull: hullHit });
+        }
+      }
+      if (!b.done && b.y < 0) { b.done = true; out.push({ type: 'splash', b }); }
+    }
+  }
+  return out;
+}

@@ -1,0 +1,9 @@
+{
+  "name": "pirates-reimagined",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": { "build": "node build.mjs sea index.html" },
+  "dependencies": { "three": "0.171.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
