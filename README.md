@@ -10,3 +10,7 @@ An original age-of-sail game that plays in the browser. Sail with real wind, tra
 - The guide is in the Menu, and can be searched.
 
 Made with Claude. The art, islands, people and code are its own, and it is not connected with any other pirate game. It uses [Three.js](https://threejs.org) (MIT licence).
+
+## Licence
+
+[MIT](LICENSE).
