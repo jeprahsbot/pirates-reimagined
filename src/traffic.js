@@ -1,5 +1,6 @@
 // The other ships: merchantmen on their rounds between the ports, and now and then a fast packet with silver aboard.
 // They sail by the same rules as everyone (foe.js); this file only decides who they are, where they go, and when they are afraid. No drawing in here.
+import { night } from './hours.js';
 import { TWEAKS } from './tweaks.js';
 import { GROUND, draughtOf } from './ground.js';
 import { newFoe, stepFoe } from './foe.js';
@@ -105,10 +106,10 @@ export function stepTrader(s, you, ports, around, world, A, env, dt) {
     if (m.rest > 0) { m.sea = 0; m.rest -= dt; if (m.rest <= 0) { m.from = m.to; m.to = bound(ports, m.from, s.type, world.from, env.rng); m.bay = undefined; lade(s, m.from, env.rng); s.hull = Math.min(100, s.hull + 30); s.crew = Math.max(s.crew, K.crew[0]); } } else if (!m.bay && !m.post && there < 130) { m.rest = within(TRAFFIC.wait, env.rng); if (dropsHere(s, true, world.shore, world.all ?? [], env.rng)) { m.rest = s.lies; return lying(s, you, world, A, env, 0); } }
     if ((m.look = (m.look ?? 0) - dt) <= 0) { m.look = 2; m.way = m.rest > 0 ? goal : wayTo(s, goal, around); const e = (env.limit ?? 1500) - 90; m.way = { x: Math.max(-e, Math.min(e, m.way.x)), z: Math.max(-e, Math.min(e, m.way.z)) }; }
     m.top = m.rest > 0 || (m.post && there < 40) ? 0 : m.post && there > 220 ? 4 : 3;
-    if (!K.bold && !you.moored && !you.gone && !you.struck && !m.freed && d < dread(you.flag, s, A.level, shy(A), TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) && you.speed > 1) { m.calm = false; m.plan = 'run'; m.next = 0; m.safe = 0; out.push({ type: 'shy' }); }
-    if (hates(s, you) && !you.board && !you.moored && !you.gone && !you.struck && !s.anchored && d < TRAFFIC.hunt) { m.calm = false; m.next = 0; m.safe = 0; out.push({ type: 'hunts' }); }
+    if (!K.bold && !you.moored && !you.gone && !you.struck && !m.freed && d < dread(you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen) && you.speed > 1) { m.calm = false; m.plan = 'run'; m.next = 0; m.safe = 0; out.push({ type: 'shy' }); }
+    if (hates(s, you) && !you.board && !you.moored && !you.gone && !you.struck && !s.anchored && d < TRAFFIC.hunt * night.seen) { m.calm = false; m.next = 0; m.safe = 0; out.push({ type: 'hunts' }); }
   } else {
-    m.safe = d > TWEAKS.escape.lead * (K.bold ? 1.5 : 1) || you.moored || you.gone ? (m.safe ?? 0) + dt : 0; if (m.safe > TWEAKS.escape.hold) { m.calm = true; m.plan = 'cruise'; m.way = null; m.look = 0; m.top = 3; m.bold = !!K.bold; m.warned = false; s.guns.out = false; m.wary = 0; out.push({ type: 'lost sight' }); }
+    m.safe = d > TWEAKS.escape.lead * night.seen * (K.bold ? 1.5 : 1) || you.moored || you.gone ? (m.safe ?? 0) + dt : 0; if (m.safe > TWEAKS.escape.hold) { m.calm = true; m.plan = 'cruise'; m.way = null; m.look = 0; m.top = 3; m.bold = !!K.bold; m.warned = false; s.guns.out = false; m.wary = 0; out.push({ type: 'lost sight' }); }
     if (!K.bold && !m.freed) { const k = match(s, you), was = m.bold, near = d < 300 && (threatened(you) || m.warned); m.bold = near && s.hull > 45 && s.crew > few(s, 14) && s.rig.mast !== 'down' && k > TRAFFIC.yield.stand - (was ? 0.12 : 0); if (m.bold && !was) out.push({ type: 'stands' }); }
     const Y = TRAFFIC.yield, threat = !K.bold && you.guns?.run >= 1 && !you.gone && !you.struck; if (!m.calm && d < Y.near && (threat || s.hull < (K.bold ? 40 : 80) || s.rig.mast === 'down') && (m.nerve -= dt) < 0) { m.nerve = Y.each; if (env.rng() < (K.bold ? (Y.base + (100 - s.hull) / 90 + (s.rig.mast === 'down' ? 0.4 : 0)) * K.nerve : giveUp(s, you, env.mercy))) { s.struck = true; return { events: [...out, { type: 'strikes' }], shells: [] }; } }
   }
@@ -116,7 +117,7 @@ export function stepTrader(s, you, ports, around, world, A, env, dt) {
 }
 /** A trader at her anchor: a thin watch, and everybody else asleep, ashore or at the water casks. */
 function lying(s, you, world, A, env, dt) {
-  const m = s.mind, K = KINDS[s.kind], hot = !you.moored && !you.gone && !you.struck && !you.board, seen = !hot || m.freed ? 0 : K.navy && K.bold ? (hates(s, you) ? TRAFFIC.hunt : 0) : dread(you.flag, s, A.level, shy(A), TRAFFIC.see[0] + A.level * TRAFFIC.see[1]), was = m.calm, e = swing(s, m.freed ? null : you, seen, world.from, !!K.crack, env.rng, dt), out = [];
+  const m = s.mind, K = KINDS[s.kind], hot = !you.moored && !you.gone && !you.struck && !you.board, seen = !hot || m.freed ? 0 : K.navy && K.bold ? (hates(s, you) ? TRAFFIC.hunt * night.seen : 0) : dread(you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen), was = m.calm, e = swing(s, m.freed ? null : you, seen, world.from, !!K.crack, env.rng, dt), out = [];
   if (m.rest > 0) m.rest = Math.max(0.01, s.lies); if (e === 'alarm') { m.plan = K.bold ? 'fight' : 'run'; out.push({ type: 'cable' }); if (was && hates(s, you)) out.push({ type: 'hunts' }); }
   if (e === 'cut') { m.next = 0; out.push({ type: 'away' }); } if (!m.calm && s.cut > 0 && !K.bold && Math.hypot(you.x - s.x, you.z - s.z) < TRAFFIC.yield.near && you.guns?.run >= 1 && !s.struck && (m.nerve -= dt) < 0) { m.nerve = TRAFFIC.yield.each; if (env.rng() < giveUp(s, you, env.mercy) + ANCHOR.shock) { s.struck = true; out.push({ type: 'strikes' }); } }
   return { events: out, shells: [] };

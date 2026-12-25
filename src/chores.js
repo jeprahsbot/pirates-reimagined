@@ -10,6 +10,7 @@ export const CHORES = {
   ashore: { name: 'Business ashore', off: 'Sell, refit and share out from the harbour card, without walking to the shops.' },
   hold: { name: 'A full hold slows her', off: 'Cargo does not slow any ship.' },
   prey: { name: 'Pirates after your cargo', on: 'With goods in your hold, you may be chased on a long passage. Give up part of it, run, or fight.', start: false },
+  nights: { name: 'Day and night', on: 'The sun goes round in eight minutes, with one short night. Off, it is always day.', off: 'Always day.' },
 };
 export const on = Object.fromEntries(Object.keys(CHORES).map((k) => [k, CHORES[k].start !== false]));
 /** One switch, from whatever was saved. Anything missing is as it starts; most are on unless plainly false, and one is off unless plainly true. */

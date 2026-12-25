@@ -18,6 +18,8 @@ export const TWEAKS = {
   },
   // The sea: waves that build and die, and flat water behind the land
   seas: {
+    port: 14,         // met this near a harbour on the chart, in miles, and you are in its waters; further off there is only open sea
+    coast: 14,        // on the open sea, the coast on the horizon is never nearer than this, in miles
     high: 1,          // wave height: 1.2 is a fifth higher everywhere, 0.8 a fifth lower
     grow: 100,        // seconds for the waves to come most of the way up to a new wind
     gale: 35,         // the same in a gale, over 26 knots
@@ -118,11 +120,50 @@ export const TWEAKS = {
     clean: 0.5,       // how much of the weed that takes off, both sides done
   },
   // Lively harbours
+  // Day and night, when it is chosen in Options. Seconds; the four together are one whole day
+  hours: {
+    day: 320, dusk: 45, night: 70, dawn: 45,
+    start: 40,        // the hour a new captain begins at, in seconds after sunrise
+    seen: 0.5,        // at night others notice you from this part of the distance by day, with your lanterns lit
+    unlit: 0.25,      // and with your lanterns out
+    eye: 0.5,         // how far off you can make them out, in the same way
+    hull: 420,        // metres beyond which you see only a ship's lanterns at night
+    fort: 0.7, dim: 0.45, stray: 1.7, // how near you must be before a hostile fort wakes, lit and unlit; how much wider its shot goes
+    hail: { fort: 250, ship: 190, wait: 20 }, // metres at which a fort or a man-of-war challenges a ship with no lights, and seconds to answer
+    calm: 0.6,        // how often the wind dies to almost nothing at dusk near land, as a part of one
+    breeze: [6, 9],   // knots of the breeze off the shore, until morning
+    tavern: 5,        // more men at each table in a tavern at night
+  },
   harbour: {
-    busy: 0.35,       // on how many days in a hundred, as a part of one, a big port is crowded
-    ships: [8, 10],   // how many sail are there then
-    haven: 4,         // ships about off a town you gave to the pirates: fewer traders call there
+    big: [14, 18],    // sail in a great port on any day. A treasure fleet or a famous captain comes on top of that
+    mid: [5, 8],      // in a middling port, and in a pirate haven
+    middling: ['statia', 'stjohns', 'english', 'speights', 'tortuga', 'petitgoave', 'leogane', 'trinidad', 'matanzas', 'marta', 'cabello', 'cumana', 'portdepaix'],
+    small: [1, 3],    // in a small town
+    moving: { big: [3, 5], mid: [2, 4], small: [1, 2] }, // how many of them are coming and going; the rest lie at anchor
+    rows: { off: 115, gap: 96, lane: 74, deep: 5, wide: 5 }, // metres: from the jetty to the first row, between ships, half the width of the open way in; then how many rows, and how many ships on each side of the way
+    lies: [500, 3000], // seconds one of them lies there before she sails
+    light: 0.65,      // how many of those at anchor have landed their cargo already, as a part of one
+    guard: 10,        // seconds before the guard ship of a great port moves, when you attack or board somebody there
+    shut: 25,         // days a nation's port stays closed to you after you attack or board a ship under its windows
+    haven: { shut: 12 }, // the same for a pirate haven, when you rob a ship in its own harbour. What the captains think of it is `guest`, under careers
+    rescue: [10, 0.3], // by day in a great port, men come off in boats to help a ship you board: this many, and this many more for each of your own crew
+    fort: 12,         // seconds after that before its fort may fire on you
+    unseen: 0.7,      // how often nobody ashore notices a boarding by night with your lanterns out, as a part of one. Gunfire is always noticed
+    greedy: 0.4,      // each further ship you board there the same night: the chance is multiplied by this
+    aside: 60,        // metres farther from the way in than the other ships that the guard ship lies
+    sight: 900,       // how far off she sees it, in metres
+    boats: { big: 6, mid: 3, small: 1, speed: 2.6, wait: [12, 45] }, // rowing boats; how fast; how long they lie alongside
+    plain: [250, 210], // metres beyond which a ship at anchor is drawn the simple way, and nearer than which she is drawn in full again
+    made: 4,          // ships about off a town you gave to the pirates: fewer traders call there
     slow: 24,         // fewer pictures a second than this, and the extra ships at anchor go first
+  },
+  // Buying and selling. A bigger number for drop or rise makes a big cargo pay worse
+  trade: {
+    drop: 0.003,      // how much each ton sold lowers the price, as a part of one
+    big: 0.6,         // a great port swallows more: the same, times this
+    rise: 0.002,      // how much each ton bought raises the price
+    most: 0.6,        // where the merchant's stock ends: the price is up by this much
+    forgive: [0.4, 40], // silver off the price on your head there for each ton of honest cargo sold at a profit, and the most for one sale
   },
   // Rank with a nation, and rank among the pirates. One line for each step above the lowest
   careers: {
@@ -141,7 +182,7 @@ export const TWEAKS = {
       { prizes: 15, fame: 65, standing: 55 }, // Admiral of the Black: and a haven won, and held against a fleet
     ],
     service: { order: 2, prize: 0.5, warship: 1.5, battle: 3, town: 3, pirate: 1 }, // what each thing you do for a nation counts
-    regard: { prize: 1.5, warship: 6, fort: 8, venture: 10, generous: 3, freed: 10, haven: 20, held: 25, sold: -18, robbed: -10, letter: -15, pardon: -10 }, // and what the pirates make of what you do
+    regard: { prize: 1.5, warship: 6, fort: 8, venture: 10, generous: 3, freed: 10, haven: 20, held: 25, sold: -18, robbed: -10, guest: -12, letter: -15, pardon: -10 }, // and what the pirates make of what you do
     lost: 150,        // silver on your head at which a nation takes your rank away
     trade: 0.03,      // for each step, how much better the prices in their ports are
     pension: 400,     // silver a knight is given every three months
@@ -167,5 +208,25 @@ export const TWEAKS = {
     won: 52,          // spirits that settle it
     loyal: 12,        // hands who stay with you if you lose
     leave: 0.06,      // part of an unhappy privateer's crew that slips away in each port
+  },
+  // Racing round the buoys, from the bigger ports
+  racing: { ships: ['sloop', 'jamaica', 'privateer', 'warsloop', 'schooner'],
+    haste: 2.4,       // how many times faster than life ships move in a race (at sea it is 3). Lower gives you longer to think
+    size: 2.5,        // leave this alone: it makes a sloop the size the racing rules were tuned on
+    lead: 75,         // seconds from casting off to the starting gun
+    prep: 60,         // seconds before the gun when the rules begin to hold
+    legs: { short: 130, middle: 180, long: 260 }, // how far it is up to the windward mark
+    stakes: [20, 60, 150, 350], // silver to enter, against beginners, handy captains, keen racers and the best
+    again: 5,         // days before a port will race you for money again
+    fame: [1, 2, 3, 5], // fame for a win against each of them; second place in a big race gets a third
+    liked: [1, 2, 3, 4], // and how much better that port's nation thinks of you
+    drill: 4,         // how much the crew learn from a race (a crack crew is 100)
+    cheer: 8,         // how much a win lifts their spirits
+    limit: 25,        // minutes before the race is stopped
+    wind: [11, 16],    // knots: a race is only sailed in a breeze between these two
+    spill: 0.3,       // how hard she brakes when you spill the wind
+    skill: [0.955, 1.02], // how fast the worst and the best captains sail, beside a perfect one: above 1 is a little unfair
+    crew: [0.975, 0.99, 1.005], // the same for you, with a green, an able and a crack crew
+    spirit: 0.01,     // and this much more or less for a very happy or a very unhappy crew
   },
 };

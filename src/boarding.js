@@ -36,9 +36,10 @@ export function cantBoard(a, b) {
   return Math.hypot(u - p, v - q) > (L ? LAST.slow : BOARD_AT.slow) ? 'Too fast! Match her speed.' : null;
 }
 /** surprise: she did not know you for an enemy, so for a while her people are not ready. */
-export function grapple(a, b, surprise = false) {
+/** help: armed men who come off in boats from the shore and the other ships to stand beside her crew. */
+export function grapple(a, b, surprise = false, help = 0) {
   const no = cantBoard(a, b); if (no) return no; for (const s of [a, b]) { if (s.guns) s.guns.out = false; s.ev = null; s.push = 0; s.repair = null; s.plug = false; }
-  a.board = { t: 0, stage: 'throw', order: 'press', stance: null, left: 0, wait: 0, cutting: 0, told: 0, from: a.crew, foeFrom: b.crew, surprise, shock: surprise ? BOARD_AT.shock : 0 }; return null;
+  a.board = { t: 0, stage: 'throw', order: 'press', stance: null, left: 0, wait: 0, cutting: 0, told: 0, from: a.crew, foeFrom: b.crew, surprise, help, shock: surprise ? BOARD_AT.shock : 0 }; return null;
 }
 /** Keeps the two hulls lashed together, and drifting as one. */
 function lash(a, b, windFrom, wind, dt) {
@@ -57,14 +58,14 @@ export function stepBoarding(a, b, env, skillB, windFrom, wind, dt) {
   if ((B.left -= dt) <= 0) { const list = Object.keys(STANCES).filter((k) => k !== B.stance); B.stance = list[Math.floor(rng() * list.length)]; B.left = 4 + rng() * 2.5; B.since = 0; out.push({ type: 'stance', stance: B.stance }); }
   B.since += dt; if ((B.wait -= dt) > 0) return out; B.wait += BOARD_AT.round;
   const mine = ORDERS[B.order], right = STANCES[B.stance].answer === B.order, swing = () => 0.4 + rng() * 1.2, skill = (n) => 0.8 + 0.2 * n;
-  const front = (s) => 10 * Math.sqrt(s.crew); // only so many can reach the fight at once, so numbers count for less than you'd think
-  const A = front(a) * skill(env.crew) * spirit(a), Z = front(b) * skill(skillB) * (b.morale === undefined ? 1 : spirit(b)), k = BOARD_AT.bite * (B.pace ?? 1), caught = B.shock > 0; // slower when you are in the thick of it yourself
+  const front = (s, more = 0) => 10 * Math.sqrt(s.crew + more); // only so many can reach the fight at once, so numbers count for less than you'd think
+  const A = front(a) * skill(env.crew) * spirit(a), Z = front(b, B.help) * skill(skillB) * (b.morale === undefined ? 1 : spirit(b)), k = BOARD_AT.bite * (B.pace ?? 1), caught = B.shock > 0; // slower when you are in the thick of it yourself
   const dealt = A * k * mine.hit * (B.cutting ? 0.3 : right ? 1.55 : 0.75) * (caught ? 1.6 : 1) * swing(), taken = Z * k * BOARD_AT.home * mine.hurt * (right ? 0.6 : 1.25) * (caught ? 0.35 : 1) * (a.hired?.surgeon ? 0.75 : 1) * swing();
   if (caught && (B.shock -= BOARD_AT.round * (B.pace ?? 1)) <= 0) out.push({ type: 'rally' });
-  b.crew = clamp(b.crew - dealt, 0, 900); a.crew = clamp(a.crew - taken, 0, 900); out.push({ type: 'round', dealt, taken, right });
+  const boats = Math.min(B.help ?? 0, dealt * 0.7); if (B.help) B.help -= boats; b.crew = clamp(b.crew - (dealt - boats), 0, 900); a.crew = clamp(a.crew - taken, 0, 900); out.push({ type: 'round', dealt, taken, right });
   // a crew yields when it is cut to pieces, or sees that it soon will be
-  const yields = (s, o) => s.crew < few(s, 12) || (s.crew < few(s, 34) && o.crew > s.crew * 1.7 && rng() < 0.3);
-  if (yields(b, a)) { b.struck = true; a.board = null; a.morale = clamp(a.morale + 12, 0, 100); out.push({ type: 'beaten' }); }
+  const yields = (s, o, more = 0) => s.crew + more < few(s, 12) || (s.crew + more < few(s, 34) && o.crew > (s.crew + more) * 1.7 && rng() < 0.3);
+  if (yields(b, a, B.help ?? 0)) { b.struck = true; a.board = null; a.morale = clamp(a.morale + 12, 0, 100); out.push({ type: 'beaten' }); }
   else if (a.crew < 12) { a.struck = true; a.board = null; out.push({ type: 'thrown' }); }
   return out;
 }

@@ -381,4 +381,6 @@ export function makeShip({ paint = PLAIN, flag = 0x1f2430 } = {}) {
   own.become = own.trade; return own;
 }
 /** Builds one of every type before the game begins, so that nothing stutters when the first one sails into view. */
+/** The bodies of ships that are put away. */
+export const parked = () => Object.values(pool).flat().map((m) => m.body);
 export function layDown() { for (const t of Object.keys(TYPES)) if (!pool[t].length) pool[t].push(build(t, PLAIN)); }

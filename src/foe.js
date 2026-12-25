@@ -1,5 +1,6 @@
 // The opponent's captain. She sails, shoots, tears, grounds and rams by the same rules as the player; this file only decides
 // her orders. Several times a second she tries every heading in her head with the real sailing rules and takes the best. No drawing in here.
+import { lastSeen, night } from './hours.js';
 import { clamp, newShip, sail, targetSpeed, wrap180, wrap360 } from './sailing.js';
 import { rigHealth, startRepair, stepRig, strain, canMend } from './rig.js';
 import { few, typeOf } from './types.js';
@@ -105,7 +106,7 @@ export function command(f, t, world, env, dt) {
   if (m.plan === 'run' && was !== 'run' && !m.trader) out.push({ type: 'flees' });
   if (f.crew < few(f, FOE.strike) && !m.mate) { f.struck = true; out.push({ type: 'strikes' }); return { out, shells }; }
   if (hurt && losing && !quiet && !m.mate && !m.trader && d < 190 && (m.nerve -= dt) < 0) { m.nerve = 3; if (env.rng() < 0.04 + (env.mercy ?? 0) * 0.05 + clamp((34 - Math.min(f.hull, f.crew / few(f, 1))) / 110, 0, 0.3) + (f.rig.mast === 'down' ? 0.08 : 0)) { f.struck = true; out.push({ type: 'strikes' }); return { out, shells }; } }
-  m.lead = m.plan === 'run' && d > TWEAKS.escape.lead ? (m.lead ?? 0) + dt : 0; /* the same rule as yours, in flee.js */
+  m.lead = m.plan === 'run' && d > TWEAKS.escape.lead * night.eye ? (m.lead ?? 0) + dt : 0; /* the same rule as yours, in flee.js */
   if (m.plan === 'run' && (m.lead > TWEAKS.escape.hold || (d > 330 && Math.max(Math.abs(f.x), Math.abs(f.z)) > world.limit))) { f.away = true; out.push({ type: 'escapes' }); return { out, shells }; }
   if (m.calm && !m.escort && !m.trader && (!m.way || (m.roam -= dt) < 0 || Math.hypot(m.way.x - f.x, m.way.z - f.z) < 110)) { m.way = meetingPlace(f, world.shore, world.from, world.limit, env.rng, 700); m.roam = 120; } // about her own business
   // helm: a crisis first, then the best heading she can find
@@ -136,7 +137,7 @@ export function command(f, t, world, env, dt) {
   // the hull: she plugs holes when she is clear of you, running, or in danger of sinking
   if (!f.plug && !f.repair && f.hull < HULL.leak + 5 + (m.plan !== 'fight' || d > 330 ? 20 : 0)) startPlug(f, m.escort ? 1e9 : d); else if (f.plug && m.plan === 'fight' && d < 250 && f.hull > HULL.leak + 14) f.plug = false;
   // guns
-  const q = m.escort ? env.foe : quiet || talk ? null : t, far = q ? Math.hypot(q.x - f.x, q.z - f.z) : 1e9; // a ship in your line fires only at what comes into her sights
+  const q = m.escort ? env.foe : quiet || talk || m.blind ? null : t, far = q ? Math.hypot(q.x - f.x, q.z - f.z) : 1e9; // a ship in your line fires only at what comes into her sights
   if (far < (m.escort ? 300 : m.trader && !m.bold ? 150 : 460) && !f.guns.out) { f.guns.out = true; out.push({ type: 'opens' }); } if (far > 620) f.guns.out = false; if (m.touchy && (f.battery ?? 1) > 0) f.guns.out = true; /* somebody has hit her, and she is waiting to hear that it was a mistake */
   if (q) for (const side of [-1, 1]) {
     const g = side < 0 ? f.guns.port : f.guns.stbd, k = SHOT[g.shot], v = sight(f, side, q); if (m.mate && q.hull < SPARE && g.shot === 'round') { chooseShot(f, side, pickShot(f, q, far, env.rng, m.plan)); continue; }
@@ -152,6 +153,7 @@ export function command(f, t, world, env, dt) {
 export function provoke(f) { if (!f.mind?.calm) return false; f.mind.calm = false; if (f.shaken) f.shaken = f.mind.freed = false; f.mind.warned = true; f.mind.next = 0; return true; }
 /** Everything she does in one step. */
 export function stepFoe(f, t, world, env, dt) {
+  if (f.mind) t = lastSeen(f, t, TWEAKS.escape.lead, env.rng, dt);
   const m = f.mind; if (world.ships) m.near = world.ships.filter((q) => q !== f && q !== t && !q.gone && Math.abs(q.x - f.x) < TWEAKS.steering.look + 60 && Math.abs(q.z - f.z) < TWEAKS.steering.look + 60); f.pace = m.escort ? m.pace ?? 1 : m.mate ? 1 : m.trader ? (m.calm ? 0.8 : 1) : m.calm ? JOG : env.ease?.pace ?? 1; if (m.calm && !m.escort) m.wary = t.guns?.run > 0.3 && !t.moored && !t.gone && Math.hypot(t.x - f.x, t.z - f.z) < WARY.near ? WARY.secs : Math.max(0, (m.wary ?? 0) - dt);
   const c = command(f, t, world, env, dt), e = stepShip(f, f.mind.orders, world, env, dt); stepGuns(f, dt, env); const h = stepHull(f, t.gone || t.struck || f.mind.escort ? 1e9 : Math.hypot(t.x - f.x, t.z - f.z), env, dt).filter((v) => v.type !== 'say'); return { events: [...c.out, ...e, ...h], shells: c.shells };
 }

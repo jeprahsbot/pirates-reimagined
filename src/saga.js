@@ -5,6 +5,7 @@ import { clamp } from './sailing.js';
 import { FAMED, famed, free, surname, where } from './famed.js';
 import { FORT, garrison, hasFort, strength } from './fort.js';
 import { NATIONS, haven, newRepute } from './repute.js';
+import { readFirst } from './firsts.js';
 import { seated as governor } from './governor.js'; // courtships go by who sat there first
 import { PLACES } from './places.js';
 import { readMoney } from './money.js';
@@ -58,6 +59,7 @@ const num = (v, lo, hi, or) => (typeof v === 'number' && Number.isFinite(v) ? cl
 export function readSaga(d, prizes = 0) {
   const S = newSaga(), R = S.repute; if (!d || typeof d !== 'object') { R.fame = Math.min(45, prizes * 3); return S; } const r = obj(d.repute); R.fame = num(r.fame, 0, 100, 0); R.king = r.king === true; R.hunted = num(r.hunted, -99, 1e6, -99);
   for (const n of NATIONS) { R.price[n] = num(obj(r.price)[n], 0, 5000, 0); R.name[n] = num(obj(r.name)[n], 0, 100, 0); const c = num(obj(r.called)[n], -99, 1e6, null); if (c !== null) R.called[n] = c; }
+  for (const [k, v] of Object.entries(obj(r.barred)).slice(0, 80)) { const t = num(v, 0, 400, 0); if (placeOf(k) && t > 0) R.barred[k] = t; } if (d.first && typeof d.first === 'object') S.first = readFirst(d.first);
   Object.assign(S, readMoney(d, num), readJoin(d, num, isPort)); S.bound = S.bound.filter((k) => S.hired[k] !== undefined); S.towns = readTowns(d.towns, num); S.arms = readArms(d.arms); S.seen = readSeen(d.seen); S.lost = readLost(d.lost, num); S.sights = readSights(d.sights, num); S.war = readWar(d.war, num); S.warNext = num(d.warNext, 0, 1e6, null); S.desks = readDesks(d.desks, num); S.job = readJob(d.job, num, clean); S.posts = readPosts(d.posts, num); S.career = readCareer(d.career, num, clean, isPort); for (const [k, t] of Object.entries(obj(d.beaches)).slice(-60)) if (/^[a-z]+:-?\d+:-?\d+$/.test(k)) S.beaches[k] = num(t, 0, 1e6, 0);
   for (const m of list(d.moves, 24).map(obj)) if (NATIONS.includes(m.n) && clean(m.why, 120)) S.moves.push({ n: m.n, day: num(m.day, 0, 1e6, 0), name: num(m.name, -100, 100, 0), price: num(m.price, -5000, 5000, 0), why: clean(m.why, 120) });
   S.gone = FAMED.map((f) => f.id).filter((k) => list(d.gone, 40).includes(k)); for (const c of list(d.captives, 6).map(obj)) if (famed(c.id) && !S.captives.some((q) => q.id === c.id)) { S.captives.push({ id: c.id, alive: c.alive !== false }); if (!S.gone.includes(c.id)) S.gone.push(c.id); }

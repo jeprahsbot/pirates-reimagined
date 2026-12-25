@@ -38,9 +38,12 @@ export function makeCaptain(camera, hers) {
       let T = ARM.idle, rate = 13;
       { const x = m ? m.act : swing; if (x?.k === 'cut') { T = ARM[x.line][x.t < x.draw ? 0 : 1]; if (x.t >= x.draw) rate = 38; } else if (x?.k === 'parry') { T = ARM[x.line][2]; rate = 24; } else if (m?.lag > 0.12) T = ARM.lag; }
       const e = 1 - Math.exp(-dt * rate); hand.lerp(a.set(...T[0]), e); point.lerp(b.set(...T[1]).normalize(), e).normalize(); const sway = Math.sin(bob) * 0.02 + Math.sin(time * 1.7) * 0.008;
-      blade.position.copy(hand).y += sway; blade.quaternion.setFromUnitVectors(DOWN, point); fist.position.copy(blade.position); a.subVectors(elbow, blade.position); const len = a.length(); a.divideScalar(len); sleeve.position.copy(blade.position).addScaledVector(a, len / 2 + 0.06); sleeve.scale.y = len; sleeve.quaternion.setFromUnitVectors(UP, a.negate()); cuff.position.copy(blade.position).addScaledVector(a, -0.12); cuff.quaternion.copy(sleeve.quaternion);
+      blade.position.copy(hand).y += sway; blade.quaternion.setFromUnitVectors(DOWN, point); fist.position.copy(blade.position); a.subVectors(elbow, blade.position); const len = a.length(); a.divideScalar(len); sleeve.position.copy(blade.position).addScaledVector(a, len / 2 + 0.06); sleeve.scale.y = len; sleeve.quaternion.setFromUnitVectors(UP, a.negate()); cuff.position.copy(blade.position).addScaledVector(a, -0.12); cuff.quaternion.copy(sleeve.quaternion); frill.position.copy(blade.position).addScaledVector(a, -0.03); frill.quaternion.copy(sleeve.quaternion);
   }
+  const frill = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.12, 0.07, 9), ink(0xfaf5e6)); frill.visible = false; frill.castShadow = false; arm.add(frill);
   return { C, arm, chief, blocked, wield,
+    /** His sleeve, in whatever he is wearing. */
+    dress(L) { sleeve.material.color.set(L.coat ?? L.shirt); cuff.visible = !!L.coat; cuff.material.color.set(L.trim ?? L.shirt); frill.visible = !!L.lace; },
     /** True for anyone who stands in your way of seeing: too close, or between you and the man you are fighting. */
     hides(x, z) { const d = Math.hypot(x - C.x, z - C.z); if (d < 1.25) return true; const o = C.opp; if (!o) return false; const dx = o.x - C.x, dz = o.z - C.z, l = Math.hypot(dx, dz) || 1, t = ((x - C.x) * dx + (z - C.z) * dz) / l; return t > 0 && t < l + 0.5 && Math.abs((x - C.x) * dz - (z - C.z) * dx) / l < 1.05; },
     start(side) { Object.assign(C, { on: true, out: false, x: side * away(), z: hers.G.D.leap, yaw: side * -90, pitch: -8, nerve: 100, t: 0, side, opp: null, rest: 1.6, up: floor(side * 2, hers.G.D.leap) }); arm.visible = true; },

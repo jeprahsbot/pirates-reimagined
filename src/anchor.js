@@ -14,7 +14,7 @@ const rad = Math.PI / 180, some = ([a, b], rng) => a + rng() * (b - a);
 export const swings = (s, x, z, shore) => [[0, 0], [35, 0], [-35, 0], [0, 35], [0, -35]].every(([u, v]) => -shore(x + u, z + v) * GROUND.slope > draughtOf(s) + 2);
 const free = (s, x, z, all) => all.every((q) => q === s || q.gone || Math.hypot(q.x - x, q.z - z) > ANCHOR.room);
 /** A place near a point to seaward of it (out: bearing on the board), or null. */
-export function anchorage(s, at, out, shore, all) { for (const r of [130, 165, 200, 240, 290]) for (const a of [30, -30, 48, -48, 66, -66, 12, -12]) { const b = (out + a) * rad, x = at.x + Math.sin(b) * r, z = at.z - Math.cos(b) * r; if (swings(s, x, z, shore) && free(s, x, z, all)) return { x, z }; } return null; }
+export function anchorage(s, at, out, shore, all) { for (const r of [130, 165, 200, 240, 290, 350, 420, 500, 590]) for (const a of [30, -30, 48, -48, 66, -66, 12, -12]) { const b = (out + a) * rad, x = at.x + Math.sin(b) * r, z = at.z - Math.cos(b) * r; if (swings(s, x, z, shore) && free(s, x, z, all)) return { x, z }; } return null; }
 /** Does a trader drop anchor here and now? port: she has reached the road of the place she was bound for. */
 export function dropsHere(s, port, shore, all, rng) { if ((port && rng() > ANCHOR.often) || !swings(s, s.x, s.z, shore) || !free(s, s.x, s.z, all)) return false; dropHook(s, some(port ? ANCHOR.port : ANCHOR.bay, rng)); return true; }
 /** A quiet bay for wood and water: close in under an island, and away from every harbour. around: islands as [x, z, r]. Null if none is found. */

@@ -1,10 +1,12 @@
 // Cargo: what it is, where it sells, and how a hold fills. No drawing in here.
 import { clamp } from './sailing.js';
 import { PLACES } from './places.js';
+import { TWEAKS } from './tweaks.js';
+const TR = TWEAKS.trade, BIG = new Set(PLACES.filter((p) => p.big).map((p) => p.id)), dropAt = (port) => TR.drop * (BIG.has(port) ? TR.big : 1);
 export const GOODS = { // usual price in silver for a ton
   sugar: { name: 'sugar', price: 7 }, rum: { name: 'rum', price: 10 }, tobacco: { name: 'tobacco', price: 12 }, cloth: { name: 'cloth', price: 16 }, timber: { name: 'timber', price: 4 },
 };
-export const HOLD = { sloop: 40, merchant: 60, packet: 25, brig: 90, galley: 150, ketch: 45, bark: 80, caravel: 60, indiaman: 260, galleon: 240, war: 60, drag: 0.1, drop: 0.008, floor: 0.4, mend: 1 / 360, wander: 420 }; // tons; speed lost with a full hold; how much each ton sold lowers the price; the lowest it goes; how fast it recovers each second; seconds between shifts
+export const HOLD = { sloop: 40, merchant: 60, packet: 25, brig: 90, galley: 150, ketch: 45, bark: 80, caravel: 60, indiaman: 260, galleon: 240, war: 60, drag: 0.1, floor: 0.4, mend: 1 / 360, wander: 420 }; // tons; speed lost with a full hold; the lowest it goes; how fast it recovers each second; seconds between shifts
 /** What each port pays, beside the usual price. Every one of them is short of something and has too much of something else. */
 export const WANTS = {
   parrot: { sugar: 0.7, rum: 1.45, tobacco: 0.85, cloth: 1.0, timber: 1.25 },
@@ -23,7 +25,7 @@ export const newMarket = (rng) => Object.fromEntries(Object.keys(WANTS).map((p) 
 export function stepMarket(M, dt, rng) { for (const m of Object.values(M)) { const turn = (m.left -= dt) < 0; if (turn) m.left = HOLD.wander; for (const q of Object.values(m.goods)) { q.glut = Math.max(0, q.glut - HOLD.mend * dt); q.short = Math.max(0, (q.short ?? 0) - HOLD.mend * dt); if (turn) q.mood = clamp(q.mood + (rng() - 0.5) * 0.2, 0.8, 1.2); } } }
 export const price = (M, port, g) => GOODS[g].price * WANTS[port][g] * M[port].goods[g].mood * Math.max(HOLD.floor, 1 - M[port].goods[g].glut);
 /** What n tons would fetch today; the price falls as the port fills up. */
-export function offer(M, port, g, n) { const q = M[port].goods[g], full = GOODS[g].price * WANTS[port][g] * q.mood; let sum = 0; for (let i = 0; i < n; i++) sum += full * Math.max(HOLD.floor, 1 - q.glut - (i + 0.5) * HOLD.drop); return Math.round(sum); }
+export function offer(M, port, g, n) { const q = M[port].goods[g], full = GOODS[g].price * WANTS[port][g] * q.mood; let sum = 0; for (let i = 0; i < n; i++) sum += full * Math.max(HOLD.floor, 1 - q.glut - (i + 0.5) * dropAt(port)); return Math.round(sum); }
 /** How a price compares with the usual one. */
 export const verdict = (M, port, g) => { const k = price(M, port, g) / GOODS[g].price; return k > 1.25 ? 'good price' : k > 0.85 ? 'fair price' : 'poor price'; };
 export const tons = (s) => Object.values(s.cargo ?? {}).reduce((a, b) => a + b, 0), spare = (s) => Math.max(0, (s.hold ?? HOLD.sloop) - tons(s));
@@ -35,9 +37,9 @@ export function shift(from, into) {
 }
 export const held = (ships) => { const c = {}; for (const s of ships) for (const [g, n] of Object.entries(s.cargo ?? {})) if (n > 0) c[g] = (c[g] ?? 0) + n; return c; };
 /** Sells every ton of one kind out of all these holds. Returns the silver. */
-export function sellGoods(M, port, g, ships) { const n = held(ships)[g] ?? 0, v = offer(M, port, g, n); for (const s of ships) if (s.cargo) { s.cargo[g] = 0; trim(s); } const q = M[port].goods[g]; q.glut = Math.min(1 - HOLD.floor, q.glut + n * HOLD.drop); return v; }
+export function sellGoods(M, port, g, ships) { const n = held(ships)[g] ?? 0, v = offer(M, port, g, n); for (const s of ships) if (s.cargo) { s.cargo[g] = 0; trim(s); } const q = M[port].goods[g]; q.glut = Math.min(1 - HOLD.floor, q.glut + n * dropAt(port)); return v; }
 // ---- buying: each port sells the two goods it has most of, always for more than it would give you for them
-export const BUY = { over: 1.15, rise: 0.005, most: 0.6, lot: 10 }; // what the merchant adds; how much each ton bought raises the price; where his stock ends; tons in a small lot
+export const BUY = { over: 1.15, rise: TR.rise, most: TR.most, lot: 10 }; // what the merchant adds; how much each ton bought raises the price; where his stock ends; tons in a small lot
 /** Silver a ton to buy here. extra: what a cold port adds. */
 export const asks = (M, port, g, extra = 0) => GOODS[g].price * WANTS[port][g] * M[port].goods[g].mood * BUY.over * (1 + Math.max(0, extra)) * (1 + (M[port].goods[g].short ?? 0));
 export function cost(M, port, g, n, extra = 0) { const s = M[port].goods[g].short ?? 0, one = asks(M, port, g, extra) / (1 + s); let sum = 0; for (let i = 0; i < n; i++) sum += one * (1 + s + (i + 0.5) * BUY.rise); return Math.ceil(sum); }

@@ -44,6 +44,7 @@ export function height(x, z, d = shore(x, z)) {
   const b = beach(x, z), rough = noise((x + OFF[0]) * 0.09, (z + OFF[1]) * 0.09) - 0.5;
   return Math.min(d, b) * 0.075 + smooth(b, b + 5, d) * (9 + rough * 5) + smooth(b + 34, b + 41, d) * (10 + rough * 6) + smooth(b + 72, b + 80, d) * 9 + (d > 150 ? smooth(150, 300, d) * (Math.max(0, noise(x * 0.0065, z * 0.0065) - 0.3) * 95 + rough * 12) : 0) + (d > b ? rough * 1.6 : 0);
 }
+let depths = null; // the picture of the depths that the water is using now
 const toon = (() => { const t = new THREE.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 export const ink = (color, extra) => new THREE.MeshToonMaterial({ color, gradientMap: toon, ...extra });
 const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
@@ -66,7 +67,7 @@ export function palm() {
 export function makeLand(paths = [], clear = []) {
   const group = new THREE.Group(), data = new Uint8Array(SIZE * SIZE);
   for (let j = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++) data[j * SIZE + i] = clamp((shore((i + 0.5) / SIZE * BOARD - HALF, (j + 0.5) / SIZE * BOARD - HALF) - NEAR) / SPAN, 0, 1) * 255;
-  const tex = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; setShore(tex, NEAR, SPAN);
+  const tex = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; depths?.dispose(); depths = tex; setShore(tex, NEAR, SPAN);
   const pos = [], col = [], palms = [], rocks = [], C = (h) => new THREE.Color(h);
   const sand = [C(0xf1d694), C(0xe8c983)], grass = [C(0x8fae35), C(0x7a9c2e), C(0xa3b840)], rock = [C(0x5a463f), C(0x4a3a37), C(0x6b554a)], wet = C(0xcfae6e);
   const A = new THREE.Vector3(), B = new THREE.Vector3(), n = new THREE.Vector3();

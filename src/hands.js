@@ -1,4 +1,6 @@
 // Finding hands in the tavern: by talk, by force, or some of each. No drawing in here, and nothing is left to a die once the men are at the table.
+import { night } from './hours.js';
+import { TWEAKS } from './tweaks.js';
 import { clamp } from './sailing.js';
 import { berths } from './yard.js';
 export const HANDS = {
@@ -49,7 +51,7 @@ export const roomAll = (line) => line.reduce((a, s) => a + room(s), 0);
 /** n new hands go aboard: your own ship is filled first, then the others, the emptiest before the rest. Returns [[ship, how many]]. */
 export function sendAboard(line, n) { const out = []; for (const s of [line[0], ...line.slice(1).sort((a, b) => a.crew / berths(a) - b.crew / berths(b))]) { const k = Math.min(n, room(s)); if (k > 0) { s.crew += k; n -= k; out.push([s, k]); } } return out; }
 /** The leader's first words. A town in fear of the press starts colder; a happy crew speaks well of you. */
-export function greet(T, i, ship, mercy = 0) { const t = T.tables[i]; if (t.state === 'new') { t.state = 'talk'; t.will = clamp(HANDS.start - T.fear * 0.4 + mercy * 5 + (ship.morale - 60) * 0.2, 5, 60); } return T.fear > 30 ? `You are the one with the press gang. ${t.open}` : t.open; }
+export function greet(T, i, ship, mercy = 0) { const t = T.tables[i]; if (t.state === 'new') { t.state = 'talk'; if (night.dark > 0.5) t.n += TWEAKS.hours.tavern; /* the taverns fill up after dark */ t.will = clamp(HANDS.start - T.fear * 0.4 + mercy * 5 + (ship.morale - 60) * 0.2, 5, 60); } return T.fear > 30 ? `You are the one with the press gang. ${t.open}` : t.open; }
 export const wise = (ship, prizes, share = null) => ({ pay: share !== 'mean', sound: ship.hull >= 80 && !ship.tired && ship.weed < 60, glory: prizes > 0 });
 /** Say one thing to them. facts: what is true of your ship; they can see for themselves. */
 export function pitch(t, kind, facts) {

@@ -5,7 +5,15 @@ import { PORTS } from './ports.js';
 import { SHAPES, at, dry } from './chart.js';
 import { ensignOf } from './colours.js';
 import { mulberry } from './rig.js';
+import { TWEAKS } from './tweaks.js';
 import { KNOWS } from './yard.js';
+export const AWAY = -60000, isDeep = (id) => id.startsWith('deep:'); // metres off the board
+/** How far off the nearest land is on the chart, in miles, and where. */
+export function landGap(x, y) { let d = 1e9, to = null; for (const r of SHAPES) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))), u = a[0] + dx * k, v = a[1] + dy * k, e = Math.hypot(x - u, y - v); if (e < d) { d = e; to = [u, v]; } } return { d, to }; }
+/** Whose waters she is in: a harbour's, if one is near; if not, the open sea. */
+export const watersAt = (x, y) => { const n = nearest(x, y); return n.d <= TWEAKS.seas.port ? n.id : `deep:${n.id}:${x.toFixed(1)}:${y.toFixed(1)}`; };
+/** Where to stand to see the coast from the open sea: never so close that it would lie on the board. */
+export function lookout(x, y) { let p = [x, y]; for (let i = 0; i < 30; i++) { const g = landGap(...p); if (g.d >= TWEAKS.seas.coast) break; const e = Math.max(g.d, 0.01); p = [p[0] + (p[0] - g.to[0]) / e * 1.5, p[1] + (p[1] - g.to[1]) / e * 1.5]; } return { x: p[0], y: p[1] }; }
 const MILE = 0.026; // sea miles on the chart to a metre on the board, for what lies round about
 const FOUR = PORTS.slice(), HOME = [
   [[640, -400, 120], [540, -300, 85], [745, -290, 95], [690, -520, 80], [470, -345, 42]], [[-690, -230, 95], [-610, -330, 75], [-740, -120, 62]], [[120, 730, 78], [220, 770, 62], [40, 790, 50]], [[255, -40, 20]],
@@ -35,6 +43,10 @@ const landOf = (() => { const size = SHAPES.map((r) => Math.abs(r.reduce((n, p, 
 export function neighbours(id, n = 3) { const p = placeOf(id), [x, y] = at(p.lat, p.lon); return PLACES.filter((q) => q.id !== id).map((q) => { const [a, b] = at(q.lat, q.lon); return { id: q.id, d: Math.hypot(a - x, b - y), to: Math.atan2(a - x, y - b) / rad }; }).filter((q) => q.d > 12).sort((a, b) => a.d - b.d).slice(0, n); }
 /** isles: rounds of land [x, z, r]. ports: as in ports.js. shift: slides the pattern of the shore, so that the harbour fits its island. ways: the sea roads out, to be placed once the land is known. */
 export function seaOf(id) {
+  if (id.startsWith?.('deep:')) { // the open sea: no land and no harbour within reach. The nearest harbour is still there, but far over the edge of the world
+    const [, base, x, y] = id.split(':'), S = seaOf(placeOf(base) ? base : 'nassau'), D = { ...S.ports[0] }, go = AWAY - D.x; D.x = AWAY; const ways = PLACES.map((q) => { const [a, b] = at(q.lat, q.lon); return { id: q.id, d: Math.hypot(a - x, b - y), to: Math.atan2(a - x, y - b) / rad }; }).filter((q) => q.d > 5).sort((a, b) => a.d - b.d).slice(0, 4);
+    return { id, deep: true, at: { x: +x, y: +y }, isles: [S.isles[0].map(([a, b, c]) => [a + go, b, c])], ports: [D], shift: [S.shift[0] - go, S.shift[1]], ways, turn: 0 };
+  }
   if (id === 'parrot' || !placeOf(id)) return { id: 'parrot', isles: HOME, ports: FOUR, shift: [0, 0], ways: [], turn: 0 };
   const P = placeOf(id), r = mulberry(seed(id)), kind = { fort: 'fort', walls: 'fort', church: 'church', mill: 'mill', gable: 'mill', tents: 'camp', hut: ['britain', 'spain', 'france', 'dutch'].includes(BORN[id]) ? 'village' : 'camp' }[P.mark], [n, isle] = PLAN[kind], T = FOUR[n], wide = landOf(...at(P.lat, P.lon)) > 2500, F = FOLK[BORN[id]];
   const x = wide ? -560 : -330 + r() * 160, z = -150 + r() * 300, sx = T.x - x, sz = T.z - z, isles = [isle.map(([a, b, c]) => [a - sx, b - sz, c])];

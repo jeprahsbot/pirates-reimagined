@@ -71,7 +71,7 @@ export function sail(s, orders, windFrom, wind, dt) {
   const heel = headToWind ? 0 : heelFor(a, wind, power, T) * (1 - CARGO.stiff * full) * Math.sign(twa) + s.knock * (Math.sign(twa) || 1);
   s.heel += (heel - s.heel) * Math.min(1, dt / 1.2);
   s.leeway = 0.055 * wind * (0.25 + power * 0.75) * Math.sin(a * rad) * (1 - 0.6 * clamp(s.speed / 9, 0, 1));
-  const go = 0.5144 * TUNE.timeScale * dt, h = s.heading * rad, d = (windFrom + 180) * rad;
+  const go = 0.5144 * (s.haste ?? TUNE.timeScale) * dt, h = s.heading * rad, d = (windFrom + 180) * rad;
   s.x += (Math.sin(h) * s.speed + Math.sin(d) * s.leeway) * go;
   s.z += (-Math.cos(h) * s.speed - Math.cos(d) * s.leeway) * go;
   s.angle = twa;
