@@ -10,7 +10,9 @@ body:not(.drawn) {
     &[aria-pressed="true"], &[data-ready="true"] { border-image-source: url(../art/gold.webp); color: #2a1a08; text-shadow: 0 1px 0 rgb(255 240 190 / .6); }
     .fine { color: #d9c795; }
   }
-  #castoff, #sgo, #scarry, #menux, #sorryb { border-image-source: url(../art/red.webp) !important; font-weight: 700; }
+  #ashrow #land { flex: 0 0 auto; padding-inline: 26px; } #ashrow { margin: 8px 0 2px; justify-content: center; } #land { flex: 0 1 340px; min-height: 46px; font-size: 18px; white-space: nowrap; }
+  .bars[hidden] { display: none; }
+  #land, #castoff, #sgo, #scarry, #menux, #sorryb { border-image-source: url(../art/red.webp) !important; font-weight: 700; }
   #pways button, #flags button, .sflags button, .stowns button, #robel button { background: rgb(255 250 230 / .55); border: 1px solid #8a6528; border-radius: 5px; box-shadow: 0 1px 0 #fff8 inset; }
   :is(#pways, #flags, .sflags, .stowns, #robel) button:hover:not(:disabled) { background: #fffaea; } #flags button + button { margin-top: 4px; border-top: 1px solid #8a6528; }
   :is(#flags, .sflags, .stowns, #robel) button[aria-pressed="true"] { background: var(--navy); color: var(--cream); outline: 2px solid var(--brass); }

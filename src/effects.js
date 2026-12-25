@@ -13,7 +13,7 @@ export function makeEffects() {
   const list = Array.from({ length: MAX }, () => ({ life: 0, max: 0 })); let next = 0; const c = new THREE.Color(), m = new THREE.Matrix4(), v = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion(), R = (a) => (Math.random() - 0.5) * 2 * a;
   for (let i = 0; i < MAX; i++) { puffs.setMatrixAt(i, hide); puffs.setColorAt(i, c.set(0xffffff)); }
   const add = (o) => { const i = next++ % MAX; list[i] = { life: 0, fall: 0, drift: 0, grow: 0, ...o }; puffs.setColorAt(i, c.set(o.color)); puffs.instanceColor.needsUpdate = true; };
-  return { group,
+  return { group, get flying() { return balls.count; }, // balls in the air
     muzzle(b) { const l = Math.hypot(b.vx, b.vz), x = b.vx / l, z = b.vz / l; add({ x: b.x + x * 1.5, y: b.y, z: b.z + z * 1.5, vx: x * 9, vy: 0, vz: z * 9, r: 1.0, max: 0.16, color: 0xffb03a }); for (let i = 0; i < 5; i++) add({ x: b.x + x * (1 + i * 1.3), y: b.y + 0.2, z: b.z + z * (1 + i * 1.3), vx: x * (9 - i) + R(1), vy: 0.8 + R(0.4), vz: z * (9 - i) + R(1), r: 0.9 + Math.random() * 0.5, grow: 0.7, drift: 1, max: 3.4 + Math.random() * 2.4, color: i % 2 ? 0xe9e6dc : 0xcfcdc6 }); },
     splash(x, y, z) { for (let i = 0; i < 6; i++) add({ x: x + R(0.6), y, z: z + R(0.6), vx: R(2.4), vy: 9 + Math.random() * 7, vz: R(2.4), r: 0.5 + Math.random() * 0.4, fall: 22, max: 1.1, color: 0xe4f7f5 }); },
     patter(x, y, z) { for (let i = 0; i < 8; i++) add({ x: x + R(4), y, z: z + R(4), vx: R(0.8), vy: 4 + Math.random() * 3, vz: R(0.8), r: 0.28, fall: 20, max: 0.7, color: 0xe4f7f5 }); },

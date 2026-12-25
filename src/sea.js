@@ -4,9 +4,10 @@ import { clamp, wrap180 } from './sailing.js';
 import { LEE, newLee, openAt, stepLee } from './lee.js';
 import { TWEAKS } from './tweaks.js';
 import { onLook } from './lookbook.js';
+import { BOARD, HALF } from './size.js';
 import { makeWater } from './water.js';
 
-export const BOARD = 3200; // metres along each side
+const PATCH = 3200; // metres along each side of the fine water, which goes where you look; what lies beyond it is drawn flat
 const rad = Math.PI / 180;
 const WAVES = [[0, 62, 0.42], [24, 41, 0.27], [-21, 27, 0.17], [9, 17, 0.09], [-37, 11.5, 0.05]]; // off the wind, length, share
 const N = WAVES.length * 2;
@@ -23,7 +24,7 @@ export const swellAt = (x, z) => st.amp * (st.lee ? openAt(x, z) : 1);
 /** The waves are already what the wind makes them: on arriving somewhere. */
 export const settleSea = (w = wind.now) => { st.amp = fullSea(w); };
 /** A new board: finds the flat water. off: on a long passage there is none. */
-export function shelter(shore) { st.lee = !!shore; seaUniforms.uLee.value = st.lee ? 1 : 0; if (shore) { newLee(shore, wind.from, BOARD); leeTex.needsUpdate = true; } }
+export function shelter(shore) { st.lee = !!shore; seaUniforms.uLee.value = st.lee ? 1 : 0; seaUniforms.uBoard.value = BOARD; if (shore) { newLee(shore, wind.from, BOARD); if (leeTex.image.width !== LEE.size) { leeTex.dispose(); leeTex = leeMap(); seaUniforms.uLeeT.value = leeTex; } leeTex.needsUpdate = true; } }
 export function stepSea(dt) {
   st.t += dt;
   const wander = 5 * Math.sin(st.t * 0.06) + 3 * Math.sin(st.t * 0.143 + 1);
@@ -57,9 +58,9 @@ export function gustAt(x, z) {
   return t * t * (3 - 2 * t);
 }
 
-const leeTex = new THREE.DataTexture(LEE.data, LEE.size, LEE.size, THREE.RedFormat); leeTex.minFilter = leeTex.magFilter = THREE.LinearFilter; leeTex.needsUpdate = true;
+const leeMap = () => { const t = new THREE.DataTexture(LEE.data, LEE.size, LEE.size, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }; let leeTex = leeMap();
 export const seaUniforms = {
-  uLeeT: { value: leeTex }, uLee: { value: 0 },
+  uLeeT: { value: leeTex }, uLee: { value: 0 }, uBoard: { value: 3200 }, uShoreW: { value: 3200 }, // how wide the board is, and the picture of the depths
   uW: { value: packed }, uAmp: { value: 1 }, uWind: { value: 14 }, uDrift: { value: new THREE.Vector2() },
   uSun: { value: new THREE.Vector3(-0.5, 0.62, 0.6).normalize() }, uDist: { value: 200 },
   uShip: { value: new THREE.Vector4() }, uGusts: { value: 1 },
@@ -67,7 +68,7 @@ export const seaUniforms = {
 };
 /** On a long passage the ship stays where she is and the sea goes by: this is how far it has gone. */
 export function slide(x, z) { st.ox = x; st.oz = z; seaUniforms.uOff.value.set(x, z); }
-export function setShore(tex, near, span) { seaUniforms.uShore.value = tex; seaUniforms.uShoreR.value.set(near, span); }
+export function setShore(tex, near, span, wide = BOARD) { seaUniforms.uShoreW.value = wide; seaUniforms.uShore.value = tex; seaUniforms.uShoreR.value.set(near, span); }
 export function syncSea(dist, ship, scale) {
   const u = seaUniforms;
   u.uAmp.value = Math.max(0.05, st.amp); u.uWind.value = wind.now; u.uDrift.value.set(st.dx, st.dz);
@@ -77,16 +78,16 @@ export function syncSea(dist, ship, scale) {
 }
 
 export function makeSea() {
-  const g = new THREE.PlaneGeometry(BOARD, BOARD, 640, 640);
+  const g = new THREE.PlaneGeometry(PATCH, PATCH, 640, 640);
   g.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     uniforms: seaUniforms,
     vertexShader: `
-      uniform vec4 uW[${N}], uRidge; uniform float uWide, uLee; uniform sampler2D uLeeT;
+      uniform vec4 uW[${N}], uRidge; uniform float uWide, uLee, uBoard; uniform sampler2D uLeeT;
       varying float vL; varying vec3 vP;
       void main() {
-        vec3 p = position; float r = (dot(p.xz, uRidge.xy) - uRidge.z) / uWide; p.y += uRidge.w * exp(-r * r);
-        vL = mix(1.0, texture2D(uLeeT, position.xz / ${BOARD}.0 + 0.5).r, uLee);
+        vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; float r = (dot(p.xz, uRidge.xy) - uRidge.z) / uWide; p.y += uRidge.w * exp(-r * r);
+        vL = mix(1.0, texture2D(uLeeT, p.xz / uBoard + 0.5).r, uLee);
         for (int i = 0; i < ${N}; i++) p.y += vL * uW[i].w * sin(uW[i].x * p.x + uW[i].y * p.z - uW[i].z);
         vP = p;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -98,7 +99,7 @@ export function makeSea() {
       uniform sampler2D uShore;
       uniform vec4 uRidge; uniform vec3 uHazeC; uniform float uWide;
       uniform vec2 uDrift, uDown, uDownA, uShoreR, uOff, uShoreAt;
-      uniform float uMurk, uMix, uHaze, uFar, uFoam, uGale, uTide, uAmp, uWind, uDist, uGusts, uT;
+      uniform float uShoreW, uMurk, uMix, uHaze, uFar, uFoam, uGale, uTide, uAmp, uWind, uDist, uGusts, uT;
       varying vec3 vP; varying float vL;
       float hash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
       float noise(vec2 p) {
@@ -144,7 +145,7 @@ export function makeSea() {
         c = mix(c, vec3(0.030, 0.095, 0.135) * (0.75 + 0.6 * tone), uGale * 0.6); c *= 1.0 - 0.6 * uMurk; // a gale greys the sea
         if (uRidge.w > 0.0) { c = mix(c, vec3(0.012, 0.085, 0.11), smoothstep(0.1, 0.8, great) * 0.7); c = mix(c, vec3(0.75, 0.88, 0.88), smoothstep(0.86, 0.93, great + (noise(o * 0.3) - 0.5) * 0.16)); }
         // Shallows: turquoise steps towards the beach.
-        float s = texture2D(uShore, (p - uShoreAt) / ${BOARD}.0 + 0.5).r * uShoreR.y + uShoreR.x;
+        float s = texture2D(uShore, (p - uShoreAt) / uShoreW + 0.5).r * uShoreR.y + uShoreR.x;
         float edge = s - uTide / 0.3 + (noise(o * 0.06 + uT * 0.05) - 0.5) * 16.0;
         c = mix(c, vec3(0.026, 0.265, 0.375), 0.75 * smoothstep(-62.0, -58.0, edge));
         c = mix(c, vec3(0.045, 0.385, 0.415), smoothstep(-37.0, -34.5, edge));
@@ -175,17 +176,21 @@ export function makeSea() {
       }`,
   });
   // Cut into squares, so that only the water in view is drawn; and a coarser cut of the same water for when it is seen from high up.
-  const water = makeWater(seaUniforms, N, BOARD), mesh = new THREE.Group(), H = BOARD / 2, F = 9000, SIDE = 640, PARTS = 10, near = new THREE.Group(), high = new THREE.Group(), cut = (into, parts, skip) => {
-    const n = SIDE / parts, w = BOARD / parts;
+  const water = makeWater(seaUniforms, N), mesh = new THREE.Group(), H = PATCH / 2, F = 9000, SIDE = 640, PARTS = 10, near = new THREE.Group(), high = new THREE.Group(), cut = (into, parts, skip) => {
+    const n = SIDE / parts, w = PATCH / parts;
     for (let a = 0; a < parts; a++) for (let b = 0; b < parts; b++) {
       const ix = []; for (let j = b * n; j < (b + 1) * n; j += skip) for (let i = a * n; i < (a + 1) * n; i += skip) { const v = (x, y) => y * (SIDE + 1) + x, p = v(i, j), q = v(i, j + skip), r = v(i + skip, j + skip), s = v(i + skip, j); ix.push(p, q, s, q, r, s); }
       const t = new THREE.BufferGeometry(); t.setAttribute('position', g.attributes.position); t.setIndex(ix); t.boundingSphere = new THREE.Sphere(new THREE.Vector3((a + 0.5) * w - H, 0, (b + 0.5) * w - H), w * 0.7072 + 8); const sq = new THREE.Mesh(t, mat); sq.receiveShadow = true; into.add(sq);
     }
   }; cut(near, PARTS, 1); cut(high, 5, 4); mesh.add(near, high); const detail = (dist) => { high.visible = dist > 900; near.visible = !high.visible; }; detail(0);
-  // Open ocean beyond the board, for the chase view only.
-  const q = []; for (const [x0, z0, x1, z1] of [[-F, -F, F, -H], [-F, H, F, F], [-F, -H, -H, H], [H, -H, F, H]]) q.push(x0, -0.5, z0, x0, -0.5, z1, x1, -0.5, z1, x0, -0.5, z0, x1, -0.5, z1, x1, -0.5, z0);
-  const og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.Float32BufferAttribute(q, 3));
+  // The water beyond the fine patch: out to the horizon in the chase view, and to the edge of the board when you look down on it.
+  const og = new THREE.BufferGeometry(), far = new THREE.Float32BufferAttribute(new Float32Array(72), 3); og.setAttribute('position', far); let laid = '';
+  /** Puts the fine water where you are looking, but never past the edge of the board. */
+  const follow = (x, z, chase) => {
+    const m = Math.max(0, HALF - H), s = PATCH / SIDE * 4, a = Math.round(clamp(x, -m, m) / s) * s, b = Math.round(clamp(z, -m, m) / s) * s, key = `${a} ${b} ${chase} ${HALF}`; if (key === laid) return; laid = key; mesh.position.set(a, 0, b); mesh.updateMatrixWorld(true);
+    const E = Math.max(HALF, H), [x0, x1, z0, z1] = chase ? [a - F, a + F, b - F, b + F] : [-E, E, -E, E], q = []; for (const [u, v, U, V] of [[x0, z0, x1, b - H], [x0, b + H, x1, z1], [x0, b - H, a - H, b + H], [a + H, b - H, x1, b + H]]) q.push(u, -0.5, v, u, -0.5, V, U, -0.5, V, u, -0.5, v, U, -0.5, V, U, -0.5, v); far.array.set(q); far.needsUpdate = true;
+  }; follow(0, 0, true);
   const ocean = new THREE.Mesh(og, mat); ocean.frustumCulled = false; ocean.visible = false; ocean.receiveShadow = true;
   onLook((fresh) => { for (const m of [...near.children, ...high.children, ocean]) m.material = fresh ? water : mat; });
-  return { mesh, ocean, detail };
+  return { mesh, ocean, detail, follow };
 }

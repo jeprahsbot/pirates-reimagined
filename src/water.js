@@ -13,14 +13,14 @@ function tile() {
     const [p, q] = wob(u, v), A = c1((p + 1) % 1, (q + 1) % 1), B = c2((p + 1) % 1, (q + 1) % 1), web = Math.max(0, 1 - (A[1] - A[0]) * 3.4) * 0.7 + Math.max(0, 1 - (B[1] - B[0]) * 2.6) * 0.45; d[o++] = Math.max(0, Math.min(255, 128 + gx * 5.2)); d[o++] = Math.max(0, Math.min(255, 128 + gy * 5.2)); d[o++] = Math.min(255, web * 255); d[o++] = Math.min(255, (1 - B[0]) * 255); }
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-/** U: the sea's own numbers. n: how many waves. board: metres along each side. */
-export function makeWater(U, n, board) {
+/** U: the sea's own numbers. n: how many waves. */
+export function makeWater(U, n) {
   const uniforms = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), U, skyUniforms, wakeUniforms, { uTile: { value: tile() } });
   return new THREE.ShaderMaterial({ uniforms, lights: true,
-    vertexShader: `uniform vec4 uW[${n}], uRidge; uniform float uWide, uLee; uniform sampler2D uLeeT; varying float vL; varying vec3 vP;
+    vertexShader: `uniform vec4 uW[${n}], uRidge; uniform float uWide, uLee, uBoard; uniform sampler2D uLeeT; varying float vL; varying vec3 vP;
       #include <common>
       #include <shadowmap_pars_vertex>
-      void main() { vec3 p = position; float r = (dot(p.xz, uRidge.xy) - uRidge.z) / uWide; p.y += uRidge.w * exp(-r * r); vL = mix(1.0, texture2D(uLeeT, position.xz / ${board}.0 + 0.5).r, uLee);
+      void main() { vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; float r = (dot(p.xz, uRidge.xy) - uRidge.z) / uWide; p.y += uRidge.w * exp(-r * r); vL = mix(1.0, texture2D(uLeeT, p.xz / uBoard + 0.5).r, uLee);
         for (int i = 0; i < ${n}; i++) p.y += vL * uW[i].w * sin(uW[i].x * p.x + uW[i].y * p.z - uW[i].z);
         vP = p; vec3 transformedNormal = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; vec4 worldPosition = vec4(p, 1.0);
         #include <shadowmap_vertex>
@@ -32,7 +32,7 @@ export function makeWater(U, n, board) {
       #include <shadowmap_pars_fragment>
       #include <shadowmask_pars_fragment>
       uniform vec4 uW[${n}], uShip, uRidge; uniform sampler2D uShore, uTile, uWakeT; uniform vec3 uHazeC, uWakeBox; uniform float uWide; uniform vec2 uDrift, uDown, uShoreR, uOff, uShoreAt;
-      uniform float uMurk, uHaze, uFar, uFoam, uGale, uTide, uAmp, uWind, uDist, uGusts, uT; varying vec3 vP; varying float vL;
+      uniform float uShoreW, uMurk, uHaze, uFar, uFoam, uGale, uTide, uAmp, uWind, uDist, uGusts, uT; varying vec3 vP; varying float vL;
       ${SKY_GLSL}
       float hash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -48,7 +48,7 @@ export function makeWater(U, n, board) {
         vec2 small = a1.xy * 0.45 * mid + a2.xy * 0.55 * mid + a3.xy * 0.62 * close; small *= (0.10 + 0.30 * blow) * (1.0 + g * 0.8);
         vec3 V = normalize(cameraPosition - vP); float calm = mix(1.0, 0.45, smoothstep(250.0, 1400.0, away)); vec3 Nn = normalize(vec3(-grad.x * calm - small.x, 1.0, -grad.y * calm - small.y)); float nv = max(dot(Nn, V), 0.0), sh = mix(1.0, getShadowMask(), 0.85);
         // how deep it is here, and what the sand lends to the colour
-        float s = texture2D(uShore, (p - uShoreAt) / ${board}.0 + 0.5).r * uShoreR.y + uShoreR.x, d = max(0.0, uTide - s * 0.30 + h * 0.4 + (noise(o * 0.06) - 0.5) * 3.0 * smoothstep(-2.0, -14.0, s)); d = mix(d, 40.0, smoothstep(-100.0, -132.0, s));
+        float s = texture2D(uShore, (p - uShoreAt) / uShoreW + 0.5).r * uShoreR.y + uShoreR.x, d = max(0.0, uTide - s * 0.30 + h * 0.4 + (noise(o * 0.06) - 0.5) * 3.0 * smoothstep(-2.0, -14.0, s)); d = mix(d, 40.0, smoothstep(-100.0, -132.0, s));
         float day = clamp(uSunD.y * 1.5 + 0.25, 0.35, 1.0); vec3 deep = vec3(0.0050, 0.048, 0.092), shoal = vec3(0.018, 0.225, 0.235), scat = mix(shoal, deep, smoothstep(1.5, 19.0, d));
         scat *= 1.0 + 0.30 * (noise(o * 0.011 + 3.0) - 0.5) + 0.16 * (noise(o * 0.047) - 0.5); float web = pow(a2.b * 0.6 + rip(o + a3.xy * 1.5, 13.0, 1.2, vec2(uT * 0.02)).b * 0.6, 2.0);
         vec3 bed = vec3(0.60, 0.50, 0.32) * (0.72 + 0.5 * noise(o * 0.12)) * (1.0 + web * 0.55 * smoothstep(6.0, 1.0, d)), see = exp(-d * vec3(0.62, 0.135, 0.115) * 1.25);

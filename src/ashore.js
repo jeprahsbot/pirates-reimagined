@@ -5,6 +5,7 @@ import { CAPTAINS } from './bar.js';
 import { height, shore } from './land.js';
 import { makeWalls, roomTo } from './camwall.js';
 import { clamp, wrap180 } from './sailing.js';
+import { TWEAKS } from './tweaks.js';
 const rad = Math.PI / 180, R = 0.34;
 const TABLES = [[-3.7, 2], [3.6, 1.7], [6.6, 4.6]], [T0, T1, , T3] = CAPTAINS.floor;
 export function makeAshore(port, bar, turn, all) {
@@ -49,7 +50,7 @@ export function walker({ W, fig, spots, ground, blocked, can, world, begin, indo
     look(dx, dy) { W.yaw = wrap180(W.yaw + dx); W.pitch = clamp(W.pitch - dy, -55, 30); },
     toast() { W.cheer = 3.5; fig.hold(mug()); },
     step(want, dt) {
-      W.yaw = wrap180(W.yaw + want.turn * dt * 120); const l = Math.hypot(want.ahead, want.side), top = want.run ? 6.2 : 3; W.speed += ((l ? top : 0) - W.speed) * Math.min(1, dt * 9);
+      W.yaw = wrap180(W.yaw + want.turn * dt * 120); const l = Math.hypot(want.ahead, want.side), top = want.run ? TWEAKS.ashore.run : TWEAKS.ashore.walk; W.speed += ((l ? top : 0) - W.speed) * Math.min(1, dt * 9);
       if (l) { const q = W.yaw * rad, x = (Math.sin(q) * want.ahead + Math.cos(q) * want.side) / l, z = (-Math.cos(q) * want.ahead + Math.sin(q) * want.side) / l, d = W.speed * dt; W.face = wrap180(W.face + wrap180(Math.atan2(x, -z) / rad - W.face) * Math.min(1, dt * 12));
         const stuck = blocked(W.x, W.z); let moved = true; if (can(W.x + x * d, W.z + z * d) || stuck) { W.x += x * d; W.z += z * d; } else if (can(W.x + x * d, W.z)) W.x += x * d; else if (can(W.x, W.z + z * d)) W.z += z * d; else moved = false; if (!moved) W.speed = Math.min(W.speed, 0.4); }
       W.y += (ground(W.x, W.z).y - W.y) * Math.min(1, dt * 14); W.near = null; let best = 1; for (const p of spots) { const q = Math.hypot(p.at[0] - W.x, p.at[1] - W.z) / p.r; if (q < best) { best = q; W.near = p; } }

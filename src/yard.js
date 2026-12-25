@@ -1,7 +1,7 @@
 // What a shipyard can do for silver. Work done on a ship stays with that ship: sell her or lose her, and it goes too. No drawing in here.
 import { fullOf, typeOf } from './types.js';
 export const WORKS = {
-  guns: { name: 'Better guns', price: 400, words: 'They load a fifth faster, and shoot straighter.', done: 'New guns, Captain, and sweet ones!' },
+  guns: { name: 'Better guns', price: 400, words: 'They load a fifth faster, shoot straighter, and carry further.', done: 'New guns, Captain, and sweet ones!' },
   copper: { name: 'Copper bottom', price: 600, words: 'Weed grows at a quarter of the pace, and the smooth metal makes her a little faster.', done: 'Coppered from keel to waterline!' },
   sails: { name: 'Storm canvas', price: 350, words: 'She carries each sail in about 5 knots more wind.', done: 'Canvas like leather. Let it blow!' },
   ram: { name: 'Iron-bound bow', price: 300, words: 'You keep your bowsprit when you ram, and hit harder.', done: 'There is iron in her bow now!' },

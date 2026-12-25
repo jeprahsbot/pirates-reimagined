@@ -11,8 +11,8 @@ export const FORT = {
   hit: { wall: [0.8, 1.4], gun: 0.055, men: [0.3, 1] }, r: 11, high: 15, // what one round shot does; the size of the tower
 };
 const seed = (id) => { let h = 11; for (const c of id) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h % 1000 / 1000; };
-/** The places with a fort to attack, and how strong each is from day to day: garrisons go up and down with the month. */
-export const hasFort = (id) => ['fort', 'walls'].includes(placeOf(id)?.mark) || id === 'telmo';
+/** The places with a fort to attack: every big town but Nassau, whose fort is a ruin. How strong each is changes from day to day: garrisons go up and down with the month. */
+export const hasFort = (id) => id === 'telmo' || !!placeOf(id)?.big && placeOf(id).mark !== 'tents';
 export function strength(id, day) { const k = seed(id), big = ['havana', 'cartagena', 'veracruz', 'portroyal'].includes(id) ? 1.35 : 1, m = seed(id + Math.floor(day / 30)); return { guns: Math.round(FORT.guns * (0.75 + 0.35 * k) * (id === 'telmo' ? 0.7 : 1) * big), men: Math.round((44 + 34 * m + 14 * k) * big * (id === 'telmo' ? 0.7 : 1)), chest: Math.round((1100 + 1500 * k + 500 * m) * big / 10) * 10 }; }
 export const garrison = (n) => (n < 58 ? 'thin' : n < 80 ? 'fair' : 'strong');
 /** x, z: where it stands; y: the ground under it. */

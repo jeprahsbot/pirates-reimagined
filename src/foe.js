@@ -5,7 +5,7 @@ import { clamp, newShip, sail, targetSpeed, wrap180, wrap360 } from './sailing.j
 import { rigHealth, startRepair, stepRig, strain, canMend } from './rig.js';
 import { few, typeOf } from './types.js';
 import { GROUND, draughtOf, keelDepth, stepGround } from './ground.js';
-import { GUNS, SHOT, awash, chooseShot, fire, sight, stepGuns } from './guns.js';
+import { GUNS, SHOT, awash, carry, chooseShot, fire, sight, stepGuns } from './guns.js';
 import { shove } from './ram.js';
 import { fend } from './dock.js';
 import { TWEAKS } from './tweaks.js';
@@ -35,8 +35,9 @@ export function newFoe(x, z, heading, n = 0) {
 /** Fair water to start a fight in: deep all round, and neither ship upwind of the other. */
 export function meetingPlace(t, shore, from, limit, rng, far = 520) {
   let best = null, top = -1e9;
+  const wide = limit * 0.9, near = limit > 1700 ? far + 700 : 0, pick = (c) => (near ? clamp(c + (rng() * 2 - 1) * near, -wide, wide) : (rng() * 2 - 1) * wide); // on a big board, somewhere near
   for (let i = 0; i < 360; i++) {
-    const x = (rng() * 2 - 1) * limit * 0.9, z = (rng() * 2 - 1) * limit * 0.9, d = Math.hypot(x - t.x, z - t.z); let deep = 99;
+    const x = pick(t.x), z = pick(t.z), d = Math.hypot(x - t.x, z - t.z); let deep = 99;
     for (let k = 0; k < 8; k++) deep = Math.min(deep, -shore(x + Math.sin(k * Math.PI / 4) * 70, z + Math.cos(k * Math.PI / 4) * 70) * GROUND.slope); if (deep < draughtOf(t) + 2 || -shore(x, z) * GROUND.slope < 5) continue;
     const up = (x - t.x) * Math.sin(from * rad) - (z - t.z) * Math.cos(from * rad), score = -Math.abs(d - far) - Math.abs(up) * 0.7; if (score > top) { top = score; best = { x, z }; }
   }
@@ -81,7 +82,7 @@ function judge(f, t, want, world, w, plan, wits = 1) { // sail this heading in h
     const like = t.fort ? TWEAKS.forts.off : FOE.range; sum -= d > like ? (d - like) / 90 : (like - d) / 70; sum -= risk * 0.7;
     if (d < 420) sum += 0.45 * wits * (dx * Math.sin(world.from * rad) - dz * Math.cos(world.from * rad)) / d; // to windward of him she can choose the moment
     for (const k of [-1, 1]) {
-      const g = k < 0 ? f.guns.port : f.guns.stbd, off = Math.abs(wrap180(toT - me.heading - k * 90)); if (off > 13 || d > SHOT[g.shot].range * 0.7 || g.load + time / GUNS.reload < 1 || awash(me, k)) continue;
+      const g = k < 0 ? f.guns.port : f.guns.stbd, off = Math.abs(wrap180(toT - me.heading - k * 90)); if (off > 13 || d > carry(me, g.shot, t) * 0.7 || g.load + time / GUNS.reload < 1 || awash(me, k)) continue;
       const along = Math.abs(wrap180(toT - head)); sum += 1.5 + (along < 30 || along > 150 ? 1.2 * wits : 0); break;
     }
   }
@@ -141,8 +142,8 @@ export function command(f, t, world, env, dt) {
   if (far < (m.escort ? 300 : m.trader && !m.bold ? 150 : 460) && !f.guns.out) { f.guns.out = true; out.push({ type: 'opens' }); } if (far > 620) f.guns.out = false; if (m.touchy && (f.battery ?? 1) > 0) f.guns.out = true; /* somebody has hit her, and she is waiting to hear that it was a mistake */
   if (q) for (const side of [-1, 1]) {
     const g = side < 0 ? f.guns.port : f.guns.stbd, k = SHOT[g.shot], v = sight(f, side, q); if (m.mate && q.hull < SPARE && g.shot === 'round') { chooseShot(f, side, pickShot(f, q, far, env.rng, m.plan)); continue; }
-    if (g.load >= 1 && g.shot !== 'round' && far > k.range && !(m.mate && q.hull < SPARE)) { if ((m.idle += dt) > 5) { m.idle = 0; chooseShot(f, side, 'round'); } continue; }
-    if (g.load < 1 || f.guns.run < 1 || Math.abs(v.off) > 9 || v.dist > (g.shot === 'round' ? 270 : k.range * 0.85) || awash(f, side) || env.foul?.(f, q)) continue;
+    if (g.load >= 1 && g.shot !== 'round' && far > carry(f, g.shot, q) && !(m.mate && q.hull < SPARE)) { if ((m.idle += dt) > 5) { m.idle = 0; chooseShot(f, side, 'round'); } continue; }
+    if (g.load < 1 || f.guns.run < 1 || Math.abs(v.off) > 9 || v.dist > carry(f, g.shot, q) * (g.shot === 'round' ? 0.675 : 0.85) || awash(f, side) || env.foul?.(f, q)) continue;
     m.idle = 0; m.aim += dt; if (m.aim < FOE.lay[env.crew] * ease.lay) break;
     const shot = fire(f, side, q, env); if (shot.ok) { m.aim = 0; shells.push(...shot.shells); chooseShot(f, side, pickShot(f, q, far, env.rng, m.plan)); }
     break;

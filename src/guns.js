@@ -4,6 +4,7 @@ import { spirit, HEAVY } from './rig.js';
 import { YARD } from './yard.js';
 import { longOf, manned, typeOf } from './types.js';
 import { canLoad, spend } from './locker.js';
+import { TWEAKS } from './tweaks.js';
 
 export const SHOT = {
   round: { name: 'Round', range: 400, speed: 160, hull: [3, 6], rig: [0, 2], crew: [0, 2], aloft: 0.2, lift: 0, strain: 0.25 },
@@ -30,18 +31,20 @@ export function stepGuns(s, dt, env) {
   const hands = s.ground?.work || s.repair || s.plug ? 0.5 : 1;       // hands at other work load slowly
   for (const g of [s.guns.port, s.guns.stbd]) g.load = Math.min(1, g.load + dt * HEAVY.pace[env.crew] * spirit(s) * hands * gunners(s) * (env.ease?.load ?? 1) * (s.fit?.guns ? YARD.load : 1) / GUNS.reload);
 }
+/** How far her shot carries, in metres. Better guns carry further, but a fort stands high and gets no less warning. */
+export const carry = (s, shot, t = null) => SHOT[shot].range * (s?.fit?.guns && !t?.fort ? TWEAKS.guns.further : 1);
 /** Bearing and range of the target from one broadside. */
 export function sight(s, side, t) {
   // good gunners lead a moving target: they aim at where she will be when the shot arrives
-  const kind = SHOT[(side < 0 ? s.guns.port : s.guns.stbd).shot], run = Math.max(0, t.speed) * 0.5144 * TUNE.timeScale * (Math.hypot(t.x - s.x, t.z - s.z) / kind.speed + 0.22);
+  const shot = (side < 0 ? s.guns.port : s.guns.stbd).shot, kind = SHOT[shot], run = Math.max(0, t.speed) * 0.5144 * TUNE.timeScale * (Math.hypot(t.x - s.x, t.z - s.z) / kind.speed + 0.22);
   const dx = t.x + Math.sin(t.heading * rad) * run - s.x - Math.sin(s.heading * rad) * Math.max(0, s.speed) * 0.34, dz = t.z - Math.cos(t.heading * rad) * run - s.z + Math.cos(s.heading * rad) * Math.max(0, s.speed) * 0.34, dist = Math.hypot(dx, dz), off = wrap180(Math.atan2(dx, -dz) / rad - s.heading - side * 90);
-  return { dist, off, bears: Math.abs(off) <= 20 && dist < kind.range * 1.1 };
+  return { dist, off, bears: Math.abs(off) <= 20 && dist < carry(s, shot, t) * 1.1 };
 }
 export function fire(s, side, t, env) {
   const g = side < 0 ? s.guns.port : s.guns.stbd;
   if (s.guns.run < 1) return { ok: false, why: s.guns.out ? 'Still running out!' : 'Run out the guns first.' };
   if (g.load < 1) return { ok: false, why: 'Still loading!' }; if (awash(s, side)) return { ok: false, why: 'Lee ports are under water! Ease her upright first.' };
-  const kind = SHOT[g.shot], look = t && sight(s, side, t), aim = look?.bears ? clamp(look.off, -GUNS.train, GUNS.train) : 0, dist = look?.bears ? look.dist : kind.range * 0.7;
+  const kind = SHOT[g.shot], look = t && sight(s, side, t), aim = look?.bears ? clamp(look.off, -GUNS.train, GUNS.train) : 0, dist = look?.bears ? look.dist : carry(s, g.shot, t) * 0.7;
   g.load = 0; const shot = g.shot, dry = spend(s, side, shot) ? shot : null; if (dry) g.shot = 'round'; // that was the last of it
   const wide = GUNS.spread[env.crew] * (env.ease?.wide ?? 1) * (s.fit?.guns ? YARD.wide : 1) * (1 + clamp(Math.abs(t?.speed ?? 0) / 7, 0, 1.3)); // a ship under way is a harder mark
   const h = s.heading * rad, T0 = typeOf(s), out = 0.35 + 3.25 * T0.wide, shells = T0.places.slice(0, s.battery ?? 5).map((z, i) => {
@@ -67,7 +70,7 @@ export function stepShells(shells, target, dt, env) {
         const Q = typeOf(t), L = longOf(t), lw = lz / L, rail = 2.9 * Q.tall, hullHit = Math.abs(lw) < 9.4 && Math.abs(lx) < 3.3 * Q.wide * (1 - Math.max(0, -lw - 4) / 9) && b.y > -0.3 && b.y < rail, high = Math.abs(lx) < 2.6 * Q.wide && lw > -14 && lw < 12 && b.y >= rail && b.y < (t.mast ? 16.1 : 1.1) + rail;
         if (hullHit && env.spare?.(t)) { b.done = true; out.push({ type: 'spared', b, t }); continue; } /* a friend: no harm done */
         if (hullHit || (high && !env.spare?.(t) && !b.tried && (b.tried = true) && env.rng() < SHOT[b.shot].aloft)) {
-          const a = Math.abs(wrap180(Math.atan2(b.vx, -b.vz) / rad - t.heading)), rake = a < 30 ? 'stern' : a > 150 ? 'bow' : null, K = SHOT[b.shot], far = clamp(1.25 - Math.hypot(b.x - b.x0, b.z - b.z0) / K.range / 1.6, 0.25, 1) * (b.from.heavy ?? typeOf(b.from).weight ?? 1);
+          const a = Math.abs(wrap180(Math.atan2(b.vx, -b.vz) / rad - t.heading)), rake = a < 30 ? 'stern' : a > 150 ? 'bow' : null, K = SHOT[b.shot], far = clamp(1.25 - Math.hypot(b.x - b.x0, b.z - b.z0) / carry(b.from, b.shot, t) / 1.6, 0.25, 1) * (b.from.heavy ?? typeOf(b.from).weight ?? 1);
           const m = rake === 'stern' ? 2.6 : rake ? 1.9 : 1, r = env.rng, was = t.rigging;
           t.hull -= roll(r, K.hull) * (hullHit ? 1 : 0) * far * (rake ? 1.15 : 1) * (t.moored?.beach ? 0.6 : 1) / Q.tough; t.crew -= roll(r, K.crew) * (hullHit ? m : 0.4) * far * Math.max(1, t.crew / 100) ** 0.8 * (t.hired?.surgeon ? 0.7 : 1); t.rigging -= roll(r, K.rig) * (hullHit ? 0.35 : 1) * far / Q.tough;
           for (const k of ['hull', 'crew', 'rigging']) t[k] = clamp(t[k], 0, k === 'crew' ? 900 : 100);

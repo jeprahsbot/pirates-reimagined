@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp } from './sailing.js';
-import { BOARD, setShore } from './sea.js';
+import { setShore } from './sea.js';
+import { BOARD, HALF } from './size.js';
 import { PORTS } from './ports.js';
 import { onLook, ramp, LOOK } from './lookbook.js';
-const OFF = [0, 0]; // slides the pattern of the shore under the islands
+let ZONES = [[0, 0, 0, 0]]; // slides the pattern of the shore under the islands: how far, and round which harbour
+let OFF = ZONES[0]; const zone = (x, z) => { if (ZONES.length > 1) { let d = 1e18; for (const q of ZONES) { const e = (q[2] - x) ** 2 + (q[3] - z) ** 2; if (e < d) { d = e; OFF = q; } } } return OFF; };
 
-const HALF = BOARD / 2, SIZE = 816, NEAR = -140, SPAN = 220;
+const NEAR = -140, SPAN = 220;
 // Each island is a few overlapping rounds: x, z, radius.
 const ISLES = [
   [[640, -400, 120], [540, -300, 85], [745, -290, 95], [690, -520, 80], [470, -345, 42]],
@@ -22,7 +24,7 @@ const ISLES = [
 const ring = (isle) => { const x = isle.reduce((n, c) => n + c[0], 0) / isle.length, z = isle.reduce((n, c) => n + c[1], 0) / isle.length; return [x, z, Math.max(...isle.map((c) => Math.hypot(c[0] - x, c[1] - z) + c[2]))]; };
 export const AROUND = ISLES.map(ring);
 /** Changes the islands for others. Everything that asks about the land from now on gets the new ones. */
-export function setIsles(isles, shift = [0, 0]) { ISLES.splice(0, ISLES.length, ...isles); AROUND.splice(0, AROUND.length, ...isles.map(ring)); [OFF[0], OFF[1]] = shift; TOWNS.splice(0, TOWNS.length, ...towns()); }
+export function setIsles(isles, shift = [0, 0]) { ISLES.splice(0, ISLES.length, ...isles); AROUND.splice(0, AROUND.length, ...isles.map(ring)); ZONES = Array.isArray(shift[0]) ? shift : [[shift[0], shift[1], 0, 0]]; OFF = ZONES[0]; TOWNS.splice(0, TOWNS.length, ...towns()); }
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
@@ -30,7 +32,7 @@ function noise(x, y) {
 }
 /** Metres inland (positive) or out to sea (negative). */
 export function shore(x, z) {
-  let d = -400; const nx = x + OFF[0], nz = z + OFF[1];
+  let d = -400; zone(x, z); const nx = x + OFF[0], nz = z + OFF[1];
   for (let i = 0; i < ISLES.length; i++) { const [p, q, R] = AROUND[i]; if (Math.hypot(x - p, z - q) > R + 425) continue; for (const [a, b, r] of ISLES[i]) { // an island too far off to matter is skipped
     const e = r - Math.hypot(x - a, z - b), k = 22, h = clamp(0.5 + (e - d) / (2 * k), 0, 1);
     d = d + (e - d) * h + k * h * (1 - h);
@@ -39,7 +41,7 @@ export function shore(x, z) {
 }
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const towns = () => PORTS.filter((p) => p.kind !== 'camp').map((p) => [p.x + 60, p.z + 5]), TOWNS = towns();
-export const beach = (x, z) => { let b = 4 + 44 * smooth(0.42, 0.68, noise((x + OFF[0]) * 0.0085 + 3, (z + OFF[1]) * 0.0085 + 7)); for (const [a, c] of TOWNS) if (Math.abs(x - a) < 150 && Math.abs(z - c) < 150) b += (82 - b) * (1 - smooth(95, 135, Math.hypot(x - a, z - c))); return b; }; // the towns stand on open sand
+export const beach = (x, z) => { zone(x, z); let b = 4 + 44 * smooth(0.42, 0.68, noise((x + OFF[0]) * 0.0085 + 3, (z + OFF[1]) * 0.0085 + 7)); for (const [a, c] of TOWNS) if (Math.abs(x - a) < 150 && Math.abs(z - c) < 150) b += (82 - b) * (1 - smooth(95, 135, Math.hypot(x - a, z - c))); return b; }; // the towns stand on open sand
 export function height(x, z, d = shore(x, z)) {
   if (d < 0) return d * 0.3;
   const b = beach(x, z), rough = noise((x + OFF[0]) * 0.09, (z + OFF[1]) * 0.09) - 0.5;
@@ -65,7 +67,7 @@ export function palm() {
 }
 /** The same ground with its corners rubbed off: every corner shares one slope and one colour with its neighbours. */
 function rounded(pos, col, flat) {
-  const at = new Map(), n = pos.length / 3, fn = flat.attributes.normal.array, id = new Uint32Array(n), sum = []; for (let i = 0; i < n; i++) { const k = Math.round((pos[i * 3] + 2000) * 4) * 32768 + Math.round((pos[i * 3 + 2] + 2000) * 4); let j = at.get(k); if (j === undefined) { j = sum.length / 7; at.set(k, j); sum.push(0, 0, 0, 0, 0, 0, 0); } id[i] = j; for (let q = 0; q < 3; q++) { sum[j * 7 + q] += fn[i * 3 + q]; sum[j * 7 + 3 + q] += col[i * 3 + q]; } sum[j * 7 + 6]++; }
+  const at = new Map(), n = pos.length / 3, fn = flat.attributes.normal.array, id = new Uint32Array(n), sum = []; for (let i = 0; i < n; i++) { const k = Math.round((pos[i * 3] + 9000) * 4) * 131072 + Math.round((pos[i * 3 + 2] + 9000) * 4); let j = at.get(k); if (j === undefined) { j = sum.length / 7; at.set(k, j); sum.push(0, 0, 0, 0, 0, 0, 0); } id[i] = j; for (let q = 0; q < 3; q++) { sum[j * 7 + q] += fn[i * 3 + q]; sum[j * 7 + 3 + q] += col[i * 3 + q]; } sum[j * 7 + 6]++; }
   const N = new Float32Array(n * 3), C = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = id[i] * 7, l = Math.hypot(sum[j], sum[j + 1], sum[j + 2]) || 1; for (let q = 0; q < 3; q++) { N[i * 3 + q] = sum[j + q] / l; C[i * 3 + q] = sum[j + 3 + q] / sum[j + 6]; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', flat.attributes.position); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
 }
@@ -82,8 +84,8 @@ function earth(sh) {
 }
 /** paths: the ways people walk, as [from, by, to], kept free of boulders. clear: circles [x, z, r] with nothing growing in them. */
 export function makeLand(paths = [], clear = []) {
-  const group = new THREE.Group(), data = new Uint8Array(SIZE * SIZE);
-  for (let j = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++) data[j * SIZE + i] = clamp((shore((i + 0.5) / SIZE * BOARD - HALF, (j + 0.5) / SIZE * BOARD - HALF) - NEAR) / SPAN, 0, 1) * 255;
+  const group = new THREE.Group(), SIZE = Math.round(BOARD * 0.255 / 4) * 4, data = new Uint8Array(SIZE * SIZE), cell = (v) => clamp(Math.floor((v + HALF) / BOARD * SIZE), 0, SIZE - 1);
+  for (const [a, b, r] of AROUND) { const R = r + 190, i0 = cell(a - R), i1 = cell(a + R), j1 = cell(b + R); if (a + R < -HALF || a - R > HALF) continue; /* only near the islands: the rest is deep */ for (let j = cell(b - R); j <= j1; j++) for (let i = i0; i <= i1; i++) data[j * SIZE + i] = clamp((shore((i + 0.5) / SIZE * BOARD - HALF, (j + 0.5) / SIZE * BOARD - HALF) - NEAR) / SPAN, 0, 1) * 255; }
   const tex = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; depths?.dispose(); depths = tex; setShore(tex, NEAR, SPAN);
   const pos = [], col = [], palms = [], rocks = [], C = (h) => new THREE.Color(h);
   const sand = [C(0xf1d694), C(0xe8c983)], grass = [C(0x8fae35), C(0x7a9c2e), C(0xa3b840)], rock = [C(0x5a463f), C(0x4a3a37), C(0x6b554a)], wet = C(0xcfae6e);

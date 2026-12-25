@@ -44,11 +44,11 @@ function signboard(name) {
 /** The flattest, lowest patch of dry sand near the jetty. */
 /** port.layout.bar: the nearest and furthest it may stand along the beach, and where it would like to be. */
 export function barSpot(port, shore, ground) {
-  const L = port.layout, S = L?.side ?? 1, [near, far, want] = L?.bar ?? [28, 75, 0], free = (x, z) => (port.blocks ?? []).every(([u, v, w, d]) => Math.abs(x - u) > w / 2 + 12 || Math.abs(z - v) > d / 2 + 13);
+  const L = port.layout, S = L?.side ?? 1, [near, far, want] = L?.bar ?? [28, 75, 0], sheds = [port.yard?.box, port.store?.box].filter(Boolean), free = (x, z) => sheds.every(([u, v, w, d]) => Math.abs(x - u) > w / 2 + 11 || Math.abs(z - v) > d / 2 + (z < v ? 14 : 9)) && (port.blocks ?? []).every(([u, v, w, d]) => Math.abs(x - u) > w / 2 + 12 || Math.abs(z - v) > d / 2 + 13);
   let best = null; for (let q = near; q <= far; q += 3) { const z = port.z + q * S; for (let x = port.x - 110; x < port.x; x += 2) {
     if (want && !free(x, z)) continue;
     let lo = 99, hi = -99, dry = 99; for (const a of [-9, 0, 9]) for (const b of [-7, 0, 11]) { const h = ground(x + a, z + b); lo = Math.min(lo, h); hi = Math.max(hi, h); dry = Math.min(dry, shore(x + a, z + b)); }
-    const score = hi + (hi - lo) + (want ? Math.abs(q - want) * 0.06 : q * 0.02); if (dry > 4 && (!best || score < best.score)) best = { x, z, score };
+    const score = hi + (hi - lo) + (want ? Math.abs(q - want) * 0.12 : q * 0.02); if (dry > 4 && (!best || score < best.score)) best = { x, z, score };
   } }
   return best ?? { x: port.x - 60, z: port.z + 40 * S };
 }

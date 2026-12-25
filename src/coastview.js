@@ -5,8 +5,9 @@ import { SHAPES, at } from './chart.js';
 import { ink, palm } from './land.js';
 import { PASS } from './passage.js';
 import { PLACES, RANGES } from './places.js';
-import { BOARD, seaUniforms, setShore, slide } from './sea.js';
+import { seaUniforms, setShore, slide } from './sea.js';
 import { LOOK } from './seas.js';
+const WIDE = 3200; // metres across the picture of the shallows on a passage
 const U = PASS.unit, SIDE = 24, N = 30, STEP = SIDE / N, FAT = 0.4, VIEW = 46, T = 64, NEAR = -140, SPAN = 220; // miles across a piece of coast; squares along it; how much every shore is thickened, so that thin cays show
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const RINGS = SHAPES.map((r) => ({ r, x0: Math.min(...r.map((p) => p[0])), x1: Math.max(...r.map((p) => p[0])), y0: Math.min(...r.map((p) => p[1])), y1: Math.max(...r.map((p) => p[1])) })), PEAKS = RANGES.map(([l, h]) => ({ l: l.map(([a, b]) => at(a, b)), h }));
@@ -58,12 +59,12 @@ export function makeCoast() {
   function tidy(v) { for (const [k, p] of pieces) if (Math.hypot((p.ci + 0.5) * SIDE - v.x, (p.cj + 0.5) * SIDE - v.y) > VIEW + 40) { if (p.group) free(p.group); pieces.delete(k); } for (const [k, t] of towns) if (Math.hypot(t.x - v.x, t.y - v.y) > VIEW + 20) { free(t.o); towns.delete(k); } }
   /** Builds the nearest piece of coast still missing. True if there was one. */
   function next(v) { let best = null, d = VIEW; for (let i = Math.floor((v.x - VIEW) / SIDE); i <= (v.x + VIEW) / SIDE; i++) for (let j = Math.floor((v.y - VIEW) / SIDE); j <= (v.y + VIEW) / SIDE; j++) if (!pieces.has(`${i},${j}`)) { const e = Math.hypot(Math.max(0, Math.abs((i + 0.5) * SIDE - v.x) - SIDE / 2), Math.max(0, Math.abs((j + 0.5) * SIDE - v.y) - SIDE / 2)); if (e < d) { d = e; best = [i, j]; } } if (best) build(...best); return !!best; }
-  function shallows(v) { mid = { x: v.x, y: v.y, n: built }; const W = BOARD / U; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) data[j * T + i] = clamp((depth(v.x + ((i + 0.5) / T - 0.5) * W, v.y + ((j + 0.5) / T - 0.5) * W) * 26 - NEAR) / SPAN, 0, 1) * 255; tex.needsUpdate = true; }
+  function shallows(v) { mid = { x: v.x, y: v.y, n: built }; const W = WIDE / U; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) data[j * T + i] = clamp((depth(v.x + ((i + 0.5) / T - 0.5) * W, v.y + ((j + 0.5) / T - 0.5) * W) * 26 - NEAR) / SPAN, 0, 1) * 255; tex.needsUpdate = true; }
   return { group: g, pieces, towns, depth, off,
     /** From the open sea: the real coast on the horizon, going along with her, so that she never comes up to it. No v: nothing. */
     far(v, x = 0, z = 0) { if (!v) { if (dim) { g.visible = false; g.position.set(0, 0, 0); this.close(); dim = false; } return; } if (!dim) { dim = true; while (next(v)); for (const p of pieces.values()) p.group?.position.set((p.ci * SIDE - v.x) * U, 0, (p.cj * SIDE - v.y) * U); for (const P of PLACES) { const [a, b] = at(P.lat, P.lon); if (Math.hypot(a - v.x, b - v.y) < VIEW) { const t = town(P); if (t) { towns.set(P.id, t); t.o.position.set((t.x - v.x) * U, 0, (t.y - v.y) * U); } } } } g.position.set(x, 0, z); },
-    open(v) { this.far(null); was = { t: seaUniforms.uShore.value, r: seaUniforms.uShoreR.value.clone() }; off.x = off.z = 0; slide(0, 0); g.visible = true; while (next(v)); setShore(tex, NEAR, SPAN); shallows(v); this.update(v, [], 0); },
-    close() { g.visible = false; if (was) setShore(was.t, was.r.x, was.r.y); was = null; slide(0, 0); seaUniforms.uShoreAt.value.set(0, 0); for (const o of things.values()) free(o); things.clear(); for (const p of pieces.values()) if (p.group) free(p.group); pieces.clear(); for (const t of towns.values()) free(t.o); towns.clear(); },
+    open(v) { this.far(null); was = { t: seaUniforms.uShore.value, w: seaUniforms.uShoreW.value, r: seaUniforms.uShoreR.value.clone() }; off.x = off.z = 0; slide(0, 0); g.visible = true; while (next(v)); setShore(tex, NEAR, SPAN, WIDE); shallows(v); this.update(v, [], 0); },
+    close() { g.visible = false; if (was) setShore(was.t, was.r.x, was.r.y, was.w); was = null; slide(0, 0); seaUniforms.uShoreAt.value.set(0, 0); for (const o of things.values()) free(o); things.clear(); for (const p of pieces.values()) if (p.group) free(p.group); pieces.clear(); for (const t of towns.values()) free(t.o); towns.clear(); },
     /** v: where she is on the chart. seen: the finds in sight. The sea and everything on it is drawn round her. */
     update(v, seen, time, heightAt = () => 0) {
       next(v); tidy(v); slide(off.x, off.z); if (Math.hypot(mid.x - v.x, mid.y - v.y) > 3 || mid.n !== built) shallows(v); seaUniforms.uShoreAt.value.set((mid.x - v.x) * U, (mid.y - v.y) * U);

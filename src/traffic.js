@@ -95,14 +95,16 @@ export const spread = (A, what) => { A.level = Math.min(100, A.level + TRAFFIC.a
 export const shy = (A) => A.level > TRAFFIC.alarm.shy;
 const threatened = (you) => you.guns?.run >= 1 && !you.gone && !you.struck;
 /** One step of a trader. you: your ship; ports: { id: { berth } }; A: { level }. Events as stepFoe, and { type: 'shy' } when she sees you and runs. */
+/** A longer sea takes longer to cross. */
+const patience = (env) => TRAFFIC.patience * Math.max(1, (env.limit ?? 1500) / 1530);
 export function stepTrader(s, you, ports, around, world, A, env, dt) {
   const m = s.mind, K = KINDS[s.kind], d = Math.hypot(you.x - s.x, you.z - s.z), out = []; if (s.struck || s.gone || s.taken) return stepFoe(s, you, world, env, dt);
   if (s.anchored) return lying(s, you, world, A, env, dt);
-  if (m.calm && m.bay === undefined && !m.post) m.bay = env.rng() < ANCHOR.stop && around.length ? bay(s, around, Object.values(ports), world.shore, world.all ?? [], env.limit ?? 1500, env.rng) : null; if (m.bay && ((m.sea ?? 0) > TRAFFIC.patience * 0.7 || !m.calm)) m.bay = null;
+  if (m.calm && m.bay === undefined && !m.post) m.bay = env.rng() < ANCHOR.stop && around.length ? bay(s, around, Object.values(ports), world.shore, world.all ?? [], env.limit ?? 1500, env.rng) : null; if (m.bay && ((m.sea ?? 0) > patience(env) * 0.7 || !m.calm)) m.bay = null;
   if (m.bay && Math.hypot(m.bay.x - s.x, m.bay.z - s.z) < 45) { m.bay = null; if (dropsHere(s, false, world.shore, world.all ?? [], env.rng)) return lying(s, you, world, A, env, 0); }
   if (m.post) { m.bay = null; m.rest = 0; } const goal = m.post ?? m.bay ?? roadOf(ports[m.to] ?? Object.values(ports)[0]), there = Math.hypot(goal.x - s.x, goal.z - s.z);
   if (m.calm) {
-    if (m.post) m.sea = 0; else if (!(m.rest > 0) && (m.sea = (m.sea ?? 0) + dt) > TRAFFIC.patience) { m.sea = 0; const at = m.to; m.to = bound(ports, at, s.type, world.from, env.rng); m.look = 0; } // a foul wind has beaten her: she bears away for another port
+    if (m.post) m.sea = 0; else if (!(m.rest > 0) && (m.sea = (m.sea ?? 0) + dt) > patience(env)) { m.sea = 0; const at = m.to; m.to = bound(ports, at, s.type, world.from, env.rng); m.look = 0; } // a foul wind has beaten her: she bears away for another port
     if (m.rest > 0) { m.sea = 0; m.rest -= dt; if (m.rest <= 0) { m.from = m.to; m.to = bound(ports, m.from, s.type, world.from, env.rng); m.bay = undefined; lade(s, m.from, env.rng); s.hull = Math.min(100, s.hull + 30); s.crew = Math.max(s.crew, K.crew[0]); } } else if (!m.bay && !m.post && there < 130) { m.rest = within(TRAFFIC.wait, env.rng); if (dropsHere(s, true, world.shore, world.all ?? [], env.rng)) { m.rest = s.lies; return lying(s, you, world, A, env, 0); } }
     if ((m.look = (m.look ?? 0) - dt) <= 0) { m.look = 2; m.way = m.rest > 0 ? goal : wayTo(s, goal, around); const e = (env.limit ?? 1500) - 90; m.way = { x: Math.max(-e, Math.min(e, m.way.x)), z: Math.max(-e, Math.min(e, m.way.z)) }; }
     m.top = m.rest > 0 || (m.post && there < 40) ? 0 : m.post && there > 220 ? 4 : 3;

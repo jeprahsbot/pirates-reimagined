@@ -1,6 +1,6 @@
 // Flat water behind the land: how much of the open sea's waves reach each place on the board, for the wind there is. No drawing in here.
 import { TWEAKS } from './tweaks.js';
-const N = 160, G = 80, FAN = [-28, -14, 0, 14, 28], rad = Math.PI / 180; // squares a side for the land, and for the water behind it; and how the waves fan out as they come
+let N = 160, G = 80; const FAN = [-28, -14, 0, 14, 28], rad = Math.PI / 180; // squares a side for the land, and for the water behind it; and how the waves fan out as they come
 export const LEE = { size: G, data: new Uint8Array(G * G).fill(255), fresh: false }; // 255: open sea
 let land = new Uint8Array(N * N), want = new Float32Array(G * G).fill(1), now = new Float32Array(G * G).fill(1), from = null, row = G, board = 3200, t = 0, still = true;
 const at = (x, z) => { const i = Math.floor((x / board + 0.5) * N), j = Math.floor((z / board + 0.5) * N); return i >= 0 && j >= 0 && i < N && j < N && land[j * N + i]; };
@@ -11,7 +11,7 @@ function reach(i, j) { // 1 in open water, down to TWEAKS.seas.flat close under 
 }
 const store = () => { for (let i = 0; i < now.length; i++) LEE.data[i] = Math.round(now[i] * 255); LEE.fresh = true; };
 /** A new board: finds the land on it, and what lies behind it in this wind. */
-export function newLee(shore, wind, size) { board = size; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) land[j * N + i] = shore(((i + 0.5) / N - 0.5) * board, ((j + 0.5) / N - 0.5) * board) > 0 ? 1 : 0; from = wind; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) want[j * G + i] = now[j * G + i] = reach(i, j); row = G; still = true; store(); }
+export function newLee(shore, wind, size) { board = size; const n = Math.max(160, Math.round(size / 80) * 2); /* a big board gets more squares */ if (n !== N) { N = n; G = N / 2; land = new Uint8Array(N * N); want = new Float32Array(G * G).fill(1); now = new Float32Array(G * G).fill(1); Object.assign(LEE, { size: G, data: new Uint8Array(G * G).fill(255) }); } for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) land[j * N + i] = shore(((i + 0.5) / N - 0.5) * board, ((j + 0.5) / N - 0.5) * board) > 0 ? 1 : 0; from = wind; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) want[j * G + i] = now[j * G + i] = reach(i, j); row = G; still = true; store(); }
 /** One step: as the wind goes round, the flat water moves with it, a little late. */
 export function stepLee(wind, dt) {
   if (from === null) return; if (row >= G && Math.abs(((wind - from) % 360 + 540) % 360 - 180) > 8) { from = wind; row = 0; still = false; } for (let n = 0; n < 4 && row < G; n++, row++) for (let i = 0; i < G; i++) want[row * G + i] = reach(i, row);

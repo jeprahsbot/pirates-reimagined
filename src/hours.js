@@ -1,4 +1,5 @@
 // Day and night: what time it is, how dark, and what the dark changes. The rules read `night` directly; by day, or with nights off, it changes nothing. No drawing in here.
+import { HALF } from './size.js';
 import { clamp } from './sailing.js';
 import { TWEAKS } from './tweaks.js';
 const H = TWEAKS.hours; export const CYCLE = H.day + H.dusk + H.night + H.dawn;
@@ -27,7 +28,7 @@ export function landAir(phase, off, rng) { if (phase === 'day') return null; if 
 export function lastSeen(f, t, lead, rng, dt) {
   const m = f.mind; if (night.dark < 0.3 || m.calm || m.mate || m.against || m.escort || m.plan === 'run' || t.fort || t.board || f.board) { m.blind = false; return t; }
   const d = Math.hypot(t.x - f.x, t.z - f.z); if (d < lead * night.seen || !m.last) { m.last = { x: t.x, z: t.z, heading: t.heading }; m.blind = false; return t; }
-  m.blind = true; if (Math.hypot(m.last.x - f.x, m.last.z - f.z) < 70) { const a = rng() * 2 * Math.PI, r = 120 + rng() * 160; m.last = { x: clamp(m.last.x + Math.sin(a) * r, -1400, 1400), z: clamp(m.last.z + Math.cos(a) * r, -1400, 1400), heading: m.last.heading }; }
+  m.blind = true; if (Math.hypot(m.last.x - f.x, m.last.z - f.z) < 70) { const a = rng() * 2 * Math.PI, r = 120 + rng() * 160; m.last = { x: clamp(m.last.x + Math.sin(a) * r, 200 - HALF, HALF - 200), z: clamp(m.last.z + Math.cos(a) * r, 200 - HALF, HALF - 200), heading: m.last.heading }; }
   return Object.assign(Object.create(t), m.last, { speed: 0, turn: 0 });
 }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

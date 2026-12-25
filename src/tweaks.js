@@ -31,7 +31,7 @@ export const TWEAKS = {
   },
   // The sea: waves that build and die, and flat water behind the land
   seas: {
-    port: 14,         // met this near a harbour on the chart, in miles, and you are in its waters; further off there is only open sea
+    port: 5,          // met this near a harbour on the chart, in miles, and you are in its waters; further off there is only open sea, with no land at all
     coast: 14,        // on the open sea, the coast on the horizon is never nearer than this, in miles
     high: 1,          // wave height: 1.2 is a fifth higher everywhere, 0.8 a fifth lower
     grow: 100,        // seconds for the waves to come most of the way up to a new wind
@@ -42,6 +42,19 @@ export const TWEAKS = {
     big: 0.95,        // wave height (metres, more or less) from which a following sea shoves her stern about: about 19 knots of old wind
     shove: 5,         // how hard, in degrees a second, on the face of a wave
     grace: [2, 3.2, 5], // seconds from "By the lee!" to the first shove that can gybe her: green, able, crack crew
+  },
+  // How big the boards are, in metres along each side, and which places share one
+  boards: {
+    usual: 3200,      // a great or middling port with its waters, and the open sea
+    small: 2800,      // a sleepy little town. Not much less: a chase needs room, and the edge counts as getting away
+    shown: 2600,      // beyond this a ship is followed but not drawn
+    people: 1500,     // beyond this a town is houses only: its tavern and the people in it are left out
+    // Places on one board. turn: which way it lies, so that the jetties face the right way (180: they face west).
+    // at: metres east and south of the first place. A sloop makes about 750 metres a minute with a fair wind, and 300 dead against it.
+    // cays: small islands taken along with each place
+    groups: {
+      leewards: { name: 'the Leeward Islands', size: 7800, turn: 180, cays: 1, at: { stkitts: [0, 0], nevis: [1500, 1850], statia: [-1900, -1400], anguilla: [-2000, -3700] } },
+    },
   },
   // The helmsman and the quartermaster
   advice: {
@@ -96,6 +109,10 @@ export const TWEAKS = {
     bribe: { price: 0.18, least: 20, off: 0.25, most: 160, every: 25 }, // a bribe costs this part of the price on your head, and at least this; it takes this part of the price off, and at most this; days before he will do it again
     gossip: 6,        // days before he has something new to tell
   },
+  // On foot in a town, in metres a second
+  ashore: { walk: 3.6, run: 7.5 },
+  // Better guns, from a shipyard. Loading and straightness are in yard.js
+  guns: { further: 1.15 }, // how far they carry beside ordinary guns, with every kind of shot: 1 is no further. Against a fort they reach no further than others
   // Fighting forts
   forts: {
     off: 240,         // metres off that your ships like to lie when you send them against one
@@ -148,11 +165,12 @@ export const TWEAKS = {
     tavern: 5,        // more men at each table in a tavern at night
   },
   harbour: {
-    big: [14, 18],    // sail in a great port on any day. A treasure fleet or a famous captain comes on top of that
-    mid: [5, 8],      // in a middling port, and in a pirate haven
+    big: [7, 9],      // sail in a great port on any day, those coming and going counted in
+    most: 12,         // with a treasure fleet or a famous captain in port as well, the ordinary ships make room until there are no more than this
+    mid: [4, 6],      // in a middling port, and in a pirate haven
     middling: ['statia', 'stjohns', 'english', 'speights', 'tortuga', 'petitgoave', 'leogane', 'trinidad', 'matanzas', 'marta', 'cabello', 'cumana', 'portdepaix'],
-    small: [1, 3],    // in a small town
-    moving: { big: [3, 5], mid: [2, 4], small: [1, 2] }, // how many of them are coming and going; the rest lie at anchor
+    small: [2, 4],    // in a small town
+    moving: { big: [2, 3], mid: [1, 2], small: [0, 1] }, // how many of them are coming and going; the rest lie at anchor
     rows: { off: 115, gap: 96, lane: 74, deep: 5, wide: 5 }, // metres: from the jetty to the first row, between ships, half the width of the open way in; then how many rows, and how many ships on each side of the way
     lies: [500, 3000], // seconds one of them lies there before she sails
     light: 0.65,      // how many of those at anchor have landed their cargo already, as a part of one
