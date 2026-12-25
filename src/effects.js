@@ -1,10 +1,14 @@
 // Smoke, splashes, splinters and shot in flight.
+import { onLook } from './lookbook.js';
 import * as THREE from 'three';
 import { ink } from './land.js';
 const MAX = 260, BALLS = 200, LINKS = 160, rad = Math.PI / 180, hide = new THREE.Matrix4().makeScale(0, 0, 0);
 const axis = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), q2 = new THREE.Quaternion(), twist = new THREE.Quaternion().setFromAxisAngle(X, Math.PI / 2);
 export function makeEffects() {
-  const puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), ink(0xffffff), MAX), balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 8, 6), new THREE.MeshBasicMaterial({ color: 0x14100e }), BALLS), links = new THREE.InstancedMesh(new THREE.TorusGeometry(0.24, 0.075, 5, 8), balls.material, LINKS), group = new THREE.Group();
+  const puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 3), ink(0xffffff), MAX), balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 8, 6), new THREE.MeshBasicMaterial({ color: 0x14100e }), BALLS), links = new THREE.InstancedMesh(new THREE.TorusGeometry(0.24, 0.075, 5, 8), balls.material, LINKS), group = new THREE.Group();
+  // in the new look a puff thins out towards its edges, unevenly, so that a few of them make one cloud
+  puffs.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n if (lbFresh > 0.5) { float face = abs(dot(normalize(normal), normalize(vViewPosition))), n = lbn(vLW * 0.9) * 0.6 + lbn(vLW * 2.6) * 0.4; gl_FragColor.a = smoothstep(0.15, 0.95, face * (0.55 + 0.75 * n)) * 0.72; }'); };
+  onLook((fresh) => { puffs.material.transparent = fresh; puffs.material.depthWrite = !fresh; puffs.material.needsUpdate = true; });
   for (const m of [puffs, balls, links]) { m.frustumCulled = false; group.add(m); } for (let i = 0; i < BALLS; i++) balls.setMatrixAt(i, hide); for (let i = 0; i < LINKS; i++) links.setMatrixAt(i, hide);
   const list = Array.from({ length: MAX }, () => ({ life: 0, max: 0 })); let next = 0; const c = new THREE.Color(), m = new THREE.Matrix4(), v = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion(), R = (a) => (Math.random() - 0.5) * 2 * a;
   for (let i = 0; i < MAX; i++) { puffs.setMatrixAt(i, hide); puffs.setColorAt(i, c.set(0xffffff)); }

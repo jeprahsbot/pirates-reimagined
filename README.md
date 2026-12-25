@@ -19,6 +19,8 @@ The code is in `src/`. Good places to start:
 - `src/sailing.js`: how wind moves a ship
 - `src/guns.js`, `src/boarding.js`, `src/foe.js`: fighting, and how other captains think
 - `src/ship.js`, `src/sea.js`, `src/land.js`: drawing the ships, the sea and the islands
+- `src/finish.js`, `src/water.js`, `src/wakes.js`, `src/skyview.js`, `src/lookbook.js`: the light, the water, the wakes, the clouds and the weathered paint
+- `src/skin.css` and `art/`: the menus and their pictures
 - `src/main.js`: where it all comes together
 - `src/page.html`: the page itself, and the words of the guide
 

@@ -1,0 +1,64 @@
+/* The new look of the menus. Everything here is switched off by Options > Look > Drawn, which puts the plain cards back.
+   The pictures are ours, in ../art, made by ../tools/art. */
+:root { --gilt: #e8c877; --cream: #f4e6bf; --navy: #0c2736; --deep: #071822; }
+body:not(.drawn) {
+  .card { background: url(../art/paper.webp) center / 320px; border: 9px solid transparent; border-image: url(../art/slim.webp) 16 / 9px; outline: 0; padding: 7px 10px; box-shadow: 0 4px 14px rgb(0 0 0 / .42); background-clip: padding-box; border-radius: 9px; }
+  /* buttons */
+  button:not(#logb, #mecap, #myname, #lever button, .ship, .fire, .shots button, #places button, #look button, #names button, #flags button, #robel button, .sflags button, .stowns button, #cards button, #pways button) {
+    background: transparent; border: 8px solid transparent; border-image: url(../art/navy.webp) 17 fill / 9px; color: var(--cream); padding-block: 0; text-shadow: 0 1px 2px #000; border-radius: 8px;
+    &:hover:not(:disabled) { filter: brightness(1.28); } &:active:not(:disabled) { transform: translateY(1px); } &:disabled { filter: grayscale(.7) brightness(.8); cursor: default; }
+    &[aria-pressed="true"], &[data-ready="true"] { border-image-source: url(../art/gold.webp); color: #2a1a08; text-shadow: 0 1px 0 rgb(255 240 190 / .6); }
+    .fine { color: #d9c795; }
+  }
+  #castoff, #sgo, #scarry, #menux, #sorryb { border-image-source: url(../art/red.webp) !important; font-weight: 700; }
+  #pways button, #flags button, .sflags button, .stowns button, #robel button { background: rgb(255 250 230 / .55); border: 1px solid #8a6528; border-radius: 5px; box-shadow: 0 1px 0 #fff8 inset; }
+  :is(#pways, #flags, .sflags, .stowns, #robel) button:hover:not(:disabled) { background: #fffaea; } #flags button + button { margin-top: 4px; border-top: 1px solid #8a6528; }
+  :is(#flags, .sflags, .stowns, #robel) button[aria-pressed="true"] { background: var(--navy); color: var(--cream); outline: 2px solid var(--brass); }
+  select, input[type="text"], input[type="search"] { background: #fff8e2; border: 1px solid #8a6528; border-radius: 4px; box-shadow: inset 0 1px 3px rgb(80 50 10 / .3); }
+  .bars i, .tag i, #risk i, #lead i, #duel .nerve i { border-color: #5d4118; border-radius: 3px; overflow: hidden; background: #cdb98b; } .bars u, .tag u { box-shadow: inset 0 2px 0 rgb(255 255 255 / .28); }
+  .tag { border: 1px solid #8a6528; border-radius: 5px; background: rgb(240 226 190 / .93); box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
+  #log { padding: 0; } #logb:hover { background: rgb(255 250 230 / .5); }
+  /* the big pages: paper in the great frame */
+  :is(#menu, #guide, #keysc, #options, #captains, #ledger, #robe, #shipsc, #cards, #startp, #help) { border: 34px solid transparent; border-image: url(../art/frame.webp) 56 / 40px; border-radius: 24px; background-clip: padding-box; box-shadow: 0 14px 60px rgb(0 0 0 / .65); padding: 12px 18px; }
+  #cards { background: url(../art/wood.webp); background-clip: padding-box; } #keysc .keynote { background: #ecdfbd; }
+  :is(#menu, #guide, #keysc, #options, #captains, #ledger, #robe, #shipsc, #help) h2 { font-size: 25px; } #menu h2 { text-align: center; }
+  #menu { width: min(480px, calc(100vw - 28px)); background: url(../art/wood.webp); background-clip: padding-box; color: var(--cream); padding: 14px 24px; } #menu .fine { color: #cdb98b; text-align: center; } #menu > button { text-align: center; min-height: 42px; }
+  /* along the top right: round brass buttons */
+  #look { gap: 10px; button { position: relative; width: 62px; min-height: 80px; padding: 58px 0 0; border: 0; background: url(../art/round.webp) top center / 60px no-repeat; color: var(--cream); font-size: 13px; line-height: 1.1; font-weight: 600; white-space: nowrap; display: flex; justify-content: center; align-items: start; text-shadow: 0 1px 3px #04141c, 0 0 5px #04141c, 0 0 2px #04141c;
+    &::before { content: ""; position: absolute; left: 50%; top: 15px; width: 30px; height: 30px; margin-left: -15px; background: var(--gilt); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; } &:hover { filter: brightness(1.25); } &[aria-pressed="true"]::before { background: #fff3cf; } } }
+  #chartb { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15M16 6v15'/%3E%3C/svg%3E"); }
+  #travelb { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 17h20l-3 4H5zM11 2v13H4zM13 5c4 3 6 6 7 10h-7z'/%3E%3C/svg%3E"); }
+  #glassb { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 15l3 5 6-3.6-3-5zM8.200 10.800l3 5 5-3-2.900-5zM14.500 6.700l3.700 6.300L23 10 19 3z'/%3E%3C/svg%3E"); }
+  #menub { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.600' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E"); }
+  #rightcol { top: 104px; width: 272px; } #tdist { white-space: nowrap; } #toolbox { top: 104px; } #rightcol:has(> #harbour:not([hidden])) { max-height: calc(100vh - 118px); }
+  @media (max-height: 700px) { #look button { width: 54px; min-height: 64px; padding-top: 46px; background-size: 48px; &::before { top: 11px; width: 26px; height: 26px; margin-left: -13px; } } #rightcol:has(> #fortc:not([hidden])) > #target { max-height: 172px; overflow: auto; } #rightcol { top: 80px; gap: 4px; width: 304px; .card:not(#harbour) { padding: 2px 8px; border-width: 7px; } } }
+  /* the wheel, the sails and the guns */
+  #wheel { width: 204px; height: 204px; } #wheel0 { display: none; } #wheel1 { display: inline; }
+  #lever { &::before { background: linear-gradient(90deg, #6d4a17, #f0cf80 45%, #8a5f1f); border-color: #3c2608; border-radius: 4px; } button { text-shadow: 0 1px 3px #04141c, 0 0 6px #04141c, 0 0 2px #04141c; } button::after { background: url(../art/knob.webp) center / contain no-repeat !important; border: 0; width: 20px; height: 20px; right: 6px; top: 9px; } button[aria-pressed="true"]::after { width: 34px; height: 34px; right: -1px; top: 2px; border-radius: 0; filter: saturate(1.5) brightness(1.15) drop-shadow(0 0 5px #ffd977); } button[aria-pressed="true"] { color: #ffe7a6; } }
+  .fire { border: 9px solid transparent; border-image: url(../art/slim.webp) 16 / 9px; background: linear-gradient(to right, #c98f35 var(--load, 0%), var(--navy) var(--load, 0%)) padding-box; color: var(--cream); min-height: 64px; padding: 2px 6px; border-radius: 9px; text-shadow: 0 1px 2px #000; &[data-ready="true"] { background: radial-gradient(#c23a24, #7d140f) padding-box; } }
+  .shots { gap: 3px; margin-bottom: 3px; button { background: var(--navy); color: var(--cream); border: 1px solid #a87b34; border-radius: 5px; } button + button { border-left: 1px solid #a87b34; } button[aria-pressed="true"] { background: linear-gradient(#f3d58a, #c08a34); color: #2a1a08; } }
+  #passc { width: 340px; }
+  /* what is called out: a paper ribbon, or a red plate for danger */
+  #say { background: none; border: solid transparent; border-width: 12px 58px 20px; border-image: url(../art/ribbon.webp) 16 72 26 72 fill / 12px 58px 20px; color: #3a2408; padding: 2px 4px; min-width: 260px; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .4)); &[data-tone="good"] { color: #24501f; } &[data-tone="warn"] { color: #7a4205; } &[data-tone="bad"] { border-width: 12px; border-image: url(../art/red.webp) 17 fill / 12px; color: #fff1cf; padding: 4px 14px; } }
+  .hard, #edge { border: 9px solid transparent; border-image: url(../art/red.webp) 17 fill / 10px; background: none; padding: 2px 8px; }
+  #calls { width: min(620px, calc(100vw - 660px)); min-width: 300px; }
+  /* the port board */
+  #harbour { position: fixed !important; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: max(calc(100vw - 474px), 620px); max-height: calc(100vh - 130px); overflow: auto; border: 32px solid transparent; border-image: url(../art/frame.webp) 56 / 38px; border-radius: 22px; background: url(../art/wood.webp); background-clip: padding-box; box-shadow: 0 12px 50px rgb(0 0 0 / .6); color: var(--cream); padding: 4px 10px 6px; text-align: center; z-index: 2;
+    #hname { font-size: 25px; color: var(--gilt); text-shadow: 0 2px 3px #000; } p { margin: 0 0 2px; } .fine { color: #dcc894; font-size: 15px; } .row { justify-content: center; margin-top: 10px; gap: 12px; } .row button { flex: 0 1 200px; min-height: 44px; font-size: 17px; } #trade { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px; margin-top: 8px; } }
+  #places { grid-auto-flow: column; grid-auto-columns: minmax(0, 172px); gap: 9px; margin: 6px 0 0; button { position: relative; border: 9px solid transparent; border-image: url(../art/slim.webp) 16 / 9px; border-radius: 9px; background: url(../art/p-store.webp) center top / auto 108px no-repeat padding-box, var(--navy) padding-box; color: var(--cream); padding: 112px 6px 7px; text-align: center; min-height: 0; transition: transform .12s; &:hover { transform: translateY(-4px); filter: brightness(1.12); } b { font-size: 17px; } .fine { color: #d9c795; font-size: 13px; line-height: 1.2; min-height: 2.4em; } } }
+  @media (max-width: 1080px) { #places { grid-auto-flow: row; grid-template-columns: repeat(3, 160px); justify-content: center; } }
+  @media (max-height: 640px) { #places button { background-size: auto 70px, auto; padding-top: 74px; } }
+  [data-at="store"] { --scene: url(../art/p-store.webp); } [data-at="tavern"] { --scene: url(../art/p-tavern.webp); } [data-at="yard"] { --scene: url(../art/p-yard.webp); } [data-at="govern"] { --scene: url(../art/p-govern.webp); } [data-at="arms"] { --scene: url(../art/p-arms.webp); }
+  #places button { background-image: var(--scene), none; }
+  &.tied #helm, &.tied #helm * { visibility: hidden !important; } &:has(#talk[data-at]:not([hidden])) #firsts { display: none; } &:has(#talk:not([hidden])) #harbour, &:has(#cards:not([hidden])) #harbour, &.asking #harbour, &:has(#prize:not([hidden])) #harbour { visibility: hidden; }
+  /* talking to people */
+  #talk, #prize { border: 32px solid transparent; border-image: url(../art/frame.webp) 56 / 38px; border-radius: 22px; background-clip: padding-box; box-shadow: 0 12px 50px rgb(0 0 0 / .6); padding: 12px 18px; width: min(760px, calc(100vw - 28px)); } #who { font-size: 20px; }
+  #talk .row { gap: 6px 8px; } #talk[data-at] { max-height: calc(100vh - 20px); overflow: auto; width: min(880px, calc(100vw - 28px)); &::before { content: ""; float: left; width: 250px; aspect-ratio: 16 / 10; margin: 0 16px 10px 0; background: var(--scene) center / cover; border: 7px solid transparent; border-image: url(../art/slim.webp) 16 / 8px; background-clip: padding-box; border-radius: 8px; } #answers { clear: none; } }
+  #talk[data-at="store"] { width: min(1000px, calc(100vw - 28px)); bottom: 10px; &::before { width: 150px; margin-bottom: 6px; } #goods { clear: both; } }
+  #goods { gap: 10px; > div { position: relative; border: 1px solid #a87b34; border-radius: 7px; background: linear-gradient(rgb(255 251 234 / .8), rgb(226 205 154 / .6)); padding: 88px 8px 8px; text-align: center; box-shadow: 0 2px 5px rgb(60 30 0 / .25); &::before { content: ""; position: absolute; inset: 4px 0 auto; height: 86px; background: var(--good) center / contain no-repeat; } } b { font-size: 17px; } .sells { border-image-source: url(../art/red.webp) !important; } }
+  [data-good="sugar"] { --good: url(../art/sugar.webp); } [data-good="rum"] { --good: url(../art/rum.webp); } [data-good="tobacco"] { --good: url(../art/tobacco.webp); } [data-good="cloth"] { --good: url(../art/linen.webp); } [data-good="timber"] { --good: url(../art/timber.webp); }
+  .tagp { justify-self: center; padding: 1px 10px; border-radius: 9px; background: #e2cc92; color: #4a3310; &[data-v="cheap"] { background: #24557a; color: #f3e8c8; } &[data-v="good"] { background: #38692f; color: #f3f6da; } &[data-v="poor"] { background: #8d8068; color: #fff8e4; } }
+  /* the title */
+  #start { background: linear-gradient(rgb(7 24 34 / .10), rgb(7 24 34 / .45)), url(../art/p-title.webp) center / cover; #startp { width: min(900px, 100%); } h1 { font-size: 46px; color: #6e1510; text-shadow: 0 1px 0 #fff3cf; } }
+  #sgoon { border-color: #a87b34; }
+}

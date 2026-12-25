@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { clamp, wrap180 } from './sailing.js';
 import { LEE, newLee, openAt, stepLee } from './lee.js';
 import { TWEAKS } from './tweaks.js';
+import { onLook } from './lookbook.js';
+import { makeWater } from './water.js';
 
 export const BOARD = 3200; // metres along each side
 const rad = Math.PI / 180;
@@ -173,16 +175,17 @@ export function makeSea() {
       }`,
   });
   // Cut into squares, so that only the water in view is drawn; and a coarser cut of the same water for when it is seen from high up.
-  const mesh = new THREE.Group(), H = BOARD / 2, F = 9000, SIDE = 640, PARTS = 10, near = new THREE.Group(), high = new THREE.Group(), cut = (into, parts, skip) => {
+  const water = makeWater(seaUniforms, N, BOARD), mesh = new THREE.Group(), H = BOARD / 2, F = 9000, SIDE = 640, PARTS = 10, near = new THREE.Group(), high = new THREE.Group(), cut = (into, parts, skip) => {
     const n = SIDE / parts, w = BOARD / parts;
     for (let a = 0; a < parts; a++) for (let b = 0; b < parts; b++) {
       const ix = []; for (let j = b * n; j < (b + 1) * n; j += skip) for (let i = a * n; i < (a + 1) * n; i += skip) { const v = (x, y) => y * (SIDE + 1) + x, p = v(i, j), q = v(i, j + skip), r = v(i + skip, j + skip), s = v(i + skip, j); ix.push(p, q, s, q, r, s); }
-      const t = new THREE.BufferGeometry(); t.setAttribute('position', g.attributes.position); t.setIndex(ix); t.boundingSphere = new THREE.Sphere(new THREE.Vector3((a + 0.5) * w - H, 0, (b + 0.5) * w - H), w * 0.7072 + 8); into.add(new THREE.Mesh(t, mat));
+      const t = new THREE.BufferGeometry(); t.setAttribute('position', g.attributes.position); t.setIndex(ix); t.boundingSphere = new THREE.Sphere(new THREE.Vector3((a + 0.5) * w - H, 0, (b + 0.5) * w - H), w * 0.7072 + 8); const sq = new THREE.Mesh(t, mat); sq.receiveShadow = true; into.add(sq);
     }
   }; cut(near, PARTS, 1); cut(high, 5, 4); mesh.add(near, high); const detail = (dist) => { high.visible = dist > 900; near.visible = !high.visible; }; detail(0);
   // Open ocean beyond the board, for the chase view only.
   const q = []; for (const [x0, z0, x1, z1] of [[-F, -F, F, -H], [-F, H, F, F], [-F, -H, -H, H], [H, -H, F, H]]) q.push(x0, -0.5, z0, x0, -0.5, z1, x1, -0.5, z1, x0, -0.5, z0, x1, -0.5, z1, x1, -0.5, z0);
   const og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.Float32BufferAttribute(q, 3));
-  const ocean = new THREE.Mesh(og, mat); ocean.frustumCulled = false; ocean.visible = false;
+  const ocean = new THREE.Mesh(og, mat); ocean.frustumCulled = false; ocean.visible = false; ocean.receiveShadow = true;
+  onLook((fresh) => { for (const m of [...near.children, ...high.children, ocean]) m.material = fresh ? water : mat; });
   return { mesh, ocean, detail };
 }

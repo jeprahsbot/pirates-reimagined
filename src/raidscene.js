@@ -1,6 +1,7 @@
 // The night raid, as you see and play it.
 import { letGo, read, said } from './keys.js';
 import * as THREE from 'three';
+import { setWet } from './lookbook.js';
 import { DRESS, makeFigure, lantern, mug } from './figure.js';
 import { clamp, wrap180 } from './sailing.js';
 import { newBout, stepBout } from './swords.js';
@@ -10,7 +11,7 @@ import { makeTown } from './town.js';
 import { CELL, PLACE, RAID, W, H, behind, hides, cosh, fought, newRaid, stepRaid, task, toss, wall } from './raidrules.js';
 const $ = (id) => document.getElementById(`r-${id}`), rad = Math.PI / 180, COATS = { britain: [0xb3261e, 0xe9dcc0], spain: [0xe6dcc2, 0x2f4f8a], france: [0xdfe3e8, 0x2f4f8a], dutch: [0x2c4a7c, 0xe07b28] };
 /** host: { renderer, view, finish, swords(getBout), rng }. over(won, silver, quit) is called when the player leaves the last card; quit: they slipped away unseen. */
-export function makeRaid({ renderer, view, finish: { target, look, screen, flatCam }, swords: hands, rng, over }) {
+export function makeRaid({ renderer, view, finish: { target, look, screen, flatCam, prepare }, swords: hands, rng, over }) {
 const box = document.getElementById('raid'), live = () => R0.on, R0 = { on: false, coat: null };
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0e1a2a); const camera = new THREE.PerspectiveCamera(36, 1, 1, 400);
 scene.add(new THREE.HemisphereLight(0x8fb0d8, 0x2a3040, 1.15)); const moon = new THREE.DirectionalLight(0xa9c6f2, 1.5); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); { const c = moon.shadow.camera; c.left = c.bottom = -34; c.right = c.top = 34; c.far = 120; } scene.add(moon, moon.target);
@@ -71,7 +72,7 @@ function draw(dt) {
     const show = playing && !close && (g.see > 0.02 || g.state !== 'patrol'); s.tag.hidden = !show; if (show) { v.set(g.x, 3.4, g.z).project(camera); s.tag.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -100%)`; s.tag.textContent = o ? 'z' : g.state === 'chase' ? '!' : '?'; s.tag.dataset.state = g.state; s.tag.style.setProperty('--see', `${(o ? 0 : g.state === 'chase' ? 1 : g.see) * 100}%`); } });
   for (const b of R.thrown) { let o = bottles.get(b); if (!o) { o = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.5, 7), glass); scene.add(o); bottles.set(b, o); } const k = Math.min(1, b.t / b.long); o.position.set(b.x0 + (b.x - b.x0) * k, 1.4 * (1 - k) + 0.2 + Math.sin(k * Math.PI) * 3.4, b.z0 + (b.z - b.z0) * k); o.rotation.set(time * 14, 0, time * 9); } for (const [b, o] of bottles) if (b.done) { o.removeFromParent(); bottles.delete(b); }
   town.update(time, dt, close ? [[f.x, f.z], [f.x - 2, f.z], [f.x + 2, f.z]] : [[m.x, m.z], ...R.guards.filter((g) => Math.hypot(g.x - m.x, g.z - m.z) < 16).map((g) => [g.x, g.z])]);
-  camera.near = Math.max(0.5, cam.d * 0.12); camera.far = cam.d * 6 + 60; camera.updateProjectionMatrix(); look.uniforms.uNF.value.set(camera.near, camera.far); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(screen, flatCam);
+  camera.near = Math.max(0.5, cam.d * 0.12); camera.far = cam.d * 6 + 60; camera.updateProjectionMatrix(); look.uniforms.uNF.value.set(camera.near, camera.far); setWet(false); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); prepare(renderer, { camera, reach: 0.7 }); renderer.render(screen, flatCam);
 }
 function readout() {
   const m = R.me, hunted = R.guards.some((g) => g.state === 'chase'), job = playing && !bout ? task(R) : null, t = bout ? null : behind(R); $('light').textContent = hunted ? 'Hunted!' : m.hidden ? 'Hidden' : m.lit ? 'In the lamplight' : 'In shadow'; $('light').dataset.tone = hunted ? 'bad' : m.hidden ? 'good' : m.lit ? 'warn' : '';

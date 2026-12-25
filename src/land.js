@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp } from './sailing.js';
 import { BOARD, setShore } from './sea.js';
 import { PORTS } from './ports.js';
+import { onLook, ramp, LOOK } from './lookbook.js';
 const OFF = [0, 0]; // slides the pattern of the shore under the islands
 
 const HALF = BOARD / 2, SIZE = 816, NEAR = -140, SPAN = 220;
@@ -45,8 +46,7 @@ export function height(x, z, d = shore(x, z)) {
   return Math.min(d, b) * 0.075 + smooth(b, b + 5, d) * (9 + rough * 5) + smooth(b + 34, b + 41, d) * (10 + rough * 6) + smooth(b + 72, b + 80, d) * 9 + (d > 150 ? smooth(150, 300, d) * (Math.max(0, noise(x * 0.0065, z * 0.0065) - 0.3) * 95 + rough * 12) : 0) + (d > b ? rough * 1.6 : 0);
 }
 let depths = null; // the picture of the depths that the water is using now
-const toon = (() => { const t = new THREE.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
-export const ink = (color, extra) => new THREE.MeshToonMaterial({ color, gradientMap: toon, ...extra });
+export const ink = (color, extra) => new THREE.MeshToonMaterial({ color, gradientMap: ramp, ...extra });
 const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
 
 export function palm() {
@@ -62,6 +62,23 @@ export function palm() {
     g.rotateY(f * Math.PI / 4 + 0.2); g.translate(2.4, 10, 0); parts.push(paint(g, f % 2 ? 0x4f8f2c : 0x6bab35));
   }
   return mergeGeometries(parts);
+}
+/** The same ground with its corners rubbed off: every corner shares one slope and one colour with its neighbours. */
+function rounded(pos, col, flat) {
+  const at = new Map(), n = pos.length / 3, fn = flat.attributes.normal.array, id = new Uint32Array(n), sum = []; for (let i = 0; i < n; i++) { const k = Math.round((pos[i * 3] + 2000) * 4) * 32768 + Math.round((pos[i * 3 + 2] + 2000) * 4); let j = at.get(k); if (j === undefined) { j = sum.length / 7; at.set(k, j); sum.push(0, 0, 0, 0, 0, 0, 0); } id[i] = j; for (let q = 0; q < 3; q++) { sum[j * 7 + q] += fn[i * 3 + q]; sum[j * 7 + 3 + q] += col[i * 3 + q]; } sum[j * 7 + 6]++; }
+  const N = new Float32Array(n * 3), C = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = id[i] * 7, l = Math.hypot(sum[j], sum[j + 1], sum[j + 2]) || 1; for (let q = 0; q < 3; q++) { N[i * 3 + q] = sum[j + q] / l; C[i * 3 + q] = sum[j + 3 + q] / sum[j + 6]; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', flat.attributes.position); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
+}
+/** Sand, turf and rock, told apart by how high and how steep the ground is. */
+function earth(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_toon_fragment>', `#ifdef USE_GRADIENTMAP
+    if (lbFresh > 0.5) { vec3 up = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float far = length(vViewPosition), n1 = lbn(vLW * 0.045), n2 = lbn(vLW * 0.21 + 7.0), n3 = lbn(vLW * 0.9), n4 = 1.0 - smoothstep(40.0, 260.0, far);
+      float turf = smoothstep(3.3, 5.0, vLW.y + (n2 - 0.5) * 2.6 + (n1 - 0.5) * 1.6), steep = 1.0 - smoothstep(0.60, 0.80, up.y + (n2 - 0.5) * 0.18);
+      vec3 sand = mix(vec3(0.72, 0.56, 0.34), vec3(0.86, 0.72, 0.49), n1 * 0.6 + n3 * 0.4), green = mix(vec3(0.085, 0.165, 0.035), vec3(0.235, 0.300, 0.075), n2 * 0.65 + n3 * 0.35); green = mix(green, vec3(0.33, 0.30, 0.12), smoothstep(0.62, 0.85, n1) * 0.55); vec3 crag = mix(vec3(0.17, 0.135, 0.11), vec3(0.42, 0.35, 0.28), lbn(vLW * vec3(0.22, 1.1, 0.22)) * 0.6 + n3 * 0.4);
+      vec3 q = mix(mix(sand, green, turf), crag, steep * smoothstep(2.0, 5.0, vLW.y)); if (n4 > 0.01) q *= 1.0 + (lbn(vLW * vec3(3.1, 1.0, 3.1)) - 0.5) * mix(0.18, 0.7, turf) * n4; q *= mix(vec3(1.0), vec3(0.60, 0.55, 0.50), 1.0 - smoothstep(0.35, 1.0, vLW.y + (n3 - 0.5) * 0.3));
+      diffuseColor.rgb = q; }
+  #endif
+  #include <lights_toon_fragment>`);
 }
 /** paths: the ways people walk, as [from, by, to], kept free of boulders. clear: circles [x, z, r] with nothing growing in them. */
 export function makeLand(paths = [], clear = []) {
@@ -94,7 +111,7 @@ export function makeLand(paths = [], clear = []) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3();
   const place = (geo, mat, list, f) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p, i) => { q.setFromAxisAngle(up, p[3] * 900); f(p, s); m4.compose(new THREE.Vector3(p[0], p[1] - 0.3, p[2]), q, s); im.setMatrixAt(i, m4); }); im.frustumCulled = false; group.add(im); return im; };
-  group.add(new THREE.Mesh(g, ink(0xffffff, { vertexColors: true })));
+  const soft = rounded(pos, col, g), ground = new THREE.Mesh(g, ink(0xffffff, { vertexColors: true })), turf = ground.material; turf.onBeforeCompile = earth; ground.receiveShadow = true; group.add(ground); group.userData.ground = [ground, g, soft]; ground.geometry = LOOK.fresh ? soft : g;
   const grove = place(palm(), ink(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), palms, (p, v) => v.setScalar(0.9 + hash(p[0], p[2]) * 0.6));
   const crag = new THREE.CylinderGeometry(1.3, 3.6, 9, 6, 3), cp = crag.attributes.position; crag.translate(0, 3, 0);
   for (let i = 0; i < cp.count; i++) { const k = 0.8 + 0.45 * hash(Math.round(cp.getX(i) * 9), Math.round(cp.getY(i) * 3) + Math.round(cp.getZ(i) * 9)); cp.setX(i, cp.getX(i) * k); cp.setZ(i, cp.getZ(i) * k); }

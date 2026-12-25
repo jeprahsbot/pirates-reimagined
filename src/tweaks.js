@@ -1,6 +1,19 @@
 // THE NUMBERS TO TWEAK. Change one here, then build again; nothing else needs touching.
 // Distances are metres on the board (a boat length is 20), times are seconds of play unless it says days, money is silver.
 export const TWEAKS = {
+  // The painted look. The old drawn one has no numbers to change
+  look: {
+    light: 1.0,       // how bright the whole picture is: 1.1 is a tenth brighter
+    colour: 1.02,     // how strong the colours are: 1 is as they come, 0 is grey
+    glow: 0.42,       // how much bright things glow
+    corners: 0.85,    // dark in corners and under things: 0 is none
+    rays: 0.5,        // beams of light when you look towards the sun
+    edge: 0.26,       // how dark the edges of the picture go
+    cover: 0.52,      // how much of the sky the clouds take on a fair day
+    skyTurns: 48,     // pictures over which a new painting of the clouds is spread: more is easier on the computer
+    wakeLasts: 7,     // seconds for a wake to fade to a third
+    wakeSpan: 460,    // metres of sea round you in which wakes are kept
+  },
   // How captains keep clear of other ships. Metres of open water between the two hulls, bow to stern
   steering: {
     anchored: 26,     // round a ship at anchor or at a jetty
