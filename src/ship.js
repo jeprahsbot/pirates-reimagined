@@ -4,6 +4,8 @@
 //   deck 18.7 (61 ft 4 in), beam 6.45 (21 ft 2 in), mast raked about 8.6 degrees, bowsprit 15.9, boom 19.1, gaff 8.4,
 //   topmast 6.2, crossjack yard 12.1, topsail yard 8.0, flying jibboom 10.3. Gun places, colours and sail cut are ours.
 import * as THREE from 'three';
+import { seaUniforms } from './sea.js';
+import { wakeUniforms } from './wakes.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp } from './sailing.js';
 import { ink } from './land.js';
@@ -130,9 +132,9 @@ function hull(paint, G) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   // Shot holes are cut right through the planking: each strake breaks at its own length, with raw wood along the break.
-  const m = ink(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), weed = { value: new THREE.Vector2(0, 0) }, copper = { value: 0 }, stern = { value: END + 0.01 }, holes = { value: Array.from({ length: HOLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
+  const m = Object.assign(ink(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), { defines: { TOON: '', HULL: '' } }), weed = { value: new THREE.Vector2(0, 0) }, copper = { value: 0 }, stern = { value: END + 0.01 }, holes = { value: Array.from({ length: HOLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uHole = holes; sh.uniforms.uWeed = weed; sh.uniforms.uCopper = copper; sh.uniforms.uStern = stern;
+    for (const k of ['uW', 'uRidge', 'uWide', 'uLee', 'uBoard', 'uLeeT']) sh.uniforms[k] = seaUniforms[k]; Object.assign(sh.uniforms, wakeUniforms); sh.uniforms.uHole = holes; sh.uniforms.uWeed = weed; sh.uniforms.uCopper = copper; sh.uniforms.uStern = stern;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHull;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHull = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vHull; uniform vec4 uHole[${HOLES}]; uniform vec2 uWeed; uniform float uCopper; uniform float uStern;

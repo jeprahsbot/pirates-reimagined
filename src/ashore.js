@@ -1,7 +1,7 @@
 // The captain ashore: down the jetty, along the beach, and into the tavern.
 import * as THREE from 'three';
 import { makeFigure, mug } from './figure.js';
-import { CAPTAINS } from './bar.js';
+import { CAPTAINS } from './layout.js';
 import { height, shore } from './land.js';
 import { makeWalls, roomTo } from './camwall.js';
 import { clamp, wrap180 } from './sailing.js';
@@ -25,7 +25,7 @@ export function makeAshore(port, bar, turn, all) {
     if (box(x, z, ...port.yard.box) || box(x, z, ...port.store.box) || box(x, z, jetty[1] - 1, pz + 5, 2, 2) || box(x, z, jetty[1] + 1, pz + 3, 1.5, 1.5) || Math.hypot(x - jetty[1], z - pz + 6.5) < 0.6) return true;
     for (const [cx, cz, w, d] of port.blocks) if (box(x, z, cx, cz, w, d)) return true;
     for (const i of [0, 3]) if (Math.hypot(x - port.bollards[i][0] + 1.7, z - port.bollards[i][2]) < 0.8) return true;
-    const [a, b] = local(x, z); if (Math.abs(a) > 9.5 || b < -7 || b > T3 + 0.4) return false; if (b < -0.85 && Math.abs(a) < 8.6) return true;
+    const [a, b] = local(x, z); if (bar.fire && Math.hypot(a - bar.fire[0], b - bar.fire[1]) < 1 + R) return true; if (Math.abs(a) > 9.5 || b < -7 || b > T3 + 0.4) return false; if (b < -0.85 && Math.abs(a) < 8.6) return true;
     for (const [p, q] of TABLES) if (Math.hypot(a - p, b - q) < 1 + R) return true; for (const [p, q, , used] of bar.seats) if (Math.hypot(a - p, b - q) < (used ? 0.42 : 0.3) + R * 0.8) return true;
     for (const [p, q] of [[-7.6, 5.4], [-6.3, 5.6], [-7.7, 4.1]]) if (Math.hypot(a - p, b - q) < 0.6 + R) return true;
     if (Math.hypot(a - CAPTAINS.at[0], b - CAPTAINS.at[1]) < 1.15 + R) return true; if (b > 6.4 && a < T1 + 0.3 && (b > T3 - 0.4 || a < T0 + 0.4 || (a > T1 - 0.4 && b > 8.9)) && b < T3 + 0.4) return true; // the terrace rail
@@ -41,9 +41,9 @@ export function makeAshore(port, bar, turn, all) {
   return walker({ W, fig, spots, ground, blocked, can, world, solids: () => [port.group, bar.group], trunks: solid, begin: () => ({ x: jetty[1] - 5, z: pz, yaw: -90 }), indoors(x, z) { const [a, b] = local(x, z); return Math.abs(a) < 9 && b > -2 && b < 12; }, rigging: (x, z) => Math.abs(z - pz) < 16 && x > port.berth.x - 4.8 });
 }
 /** Somebody on foot, seen from behind: how he moves, what he is near, and where the camera goes. */
-export function walker({ W, fig, spots, ground, blocked, can, world, begin, indoors = () => false, rigging = () => false, solids = null, trunks = [] }) {
+export function walker({ W, fig, spots, ground, blocked, can, world, begin, indoors = () => false, under = () => null, rigging = () => false, solids = null, trunks = [] }) {
   const cam = new THREE.Vector3(), from = new THREE.Vector3(), aim = new THREE.Vector3(); let close = 0; const eye = new THREE.Vector3(), to = new THREE.Vector3(); let back = 7, walls = null, room = 1; const shut = (x, z) => rigging(x, z) || trunks.some((q) => Math.abs(q[0] - x) < 3 && Math.hypot(q[0] - x, q[1] - z) < q[2] + 0.45);
-  return { W, fig, spots, ground, height, can, free: (x, z) => !blocked(x, z), world,
+  return { W, fig, spots, ground, height, can, under, free: (x, z) => !blocked(x, z), world,
     /** The furthest a camera can stand from eye towards cam without going through anything. */
     room: (eye, cam) => roomTo(eye, cam, walls, height),
     start() { if (solids) walls = makeWalls(solids()); room = 1; const b = begin(); Object.assign(W, { on: true, ...b, pitch: -14, face: b.yaw, speed: 0, near: null, cheer: 0 }); W.y = ground(W.x, W.z).y; fig.group.visible = true; fig.hold(null); }, stop() { W.on = false; fig.group.visible = false; },

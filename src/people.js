@@ -1,7 +1,8 @@
 // The people of build 19: famous pirates at their tables, the governor's family at his house, and the board where the notices hang. Drawing only.
 import * as THREE from 'three';
 import { ink } from './land.js';
-import { CAPTAINS, painter } from './bar.js';
+import { CAPTAINS } from './layout.js';
+import { painter } from './painter.js';
 import { makeFigure, mug } from './figure.js';
 /** Puts a famous man at the captains' table. bar: from makeBar. Returns his figure and his place, in the tavern's own measure. */
 export function seat(bar, dress, n) {

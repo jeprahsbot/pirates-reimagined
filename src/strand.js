@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeFigure } from './figure.js';
 import { walker } from './ashore.js';
-import { painter } from './bar.js';
+import { painter } from './painter.js';
 import { buried } from './arms.js';
 import { height, ink, shore } from './land.js';
 import { mulberry } from './rig.js';

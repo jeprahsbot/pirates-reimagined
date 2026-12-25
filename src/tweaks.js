@@ -13,6 +13,19 @@ export const TWEAKS = {
     skyTurns: 48,     // pictures over which a new painting of the clouds is spread: more is easier on the computer
     wakeLasts: 7,     // seconds for a wake to fade to a third
     wakeSpan: 460,    // metres of sea round you in which wakes are kept
+    hullEdge: 0,      // how dark the edge of a hull is drawn when she is near: 0 is none, 0.45 is plain to see. Off until it has been looked at and agreed
+    cloudShade: 0,    // how much sun a cloud takes off the sea under it: 0 is none, 0.7 is plain to see. Off until it has been looked at and agreed
+    seabed: 1.5,      // how bright the net of light on the sand is, where it is shallow: 0 is none
+    surfaces: 1,      // painted plaster and tiles on the houses: 0 is plain colour
+    lampsOnSea: 1,    // how bright lanterns shine back off the water at night: 0 is not at all
+  },
+  // What you hear. How fast each kind of sound fades with distance is in sound.js
+  sounds: {
+    echo: 1,          // how much harbours and streets throw the sound back: 0 is none
+    hush: 0.5,        // how far the sea and wind drop under your own guns: 0.5 is half as loud (6 dB)
+    hushFor: 0.8,     // and for how many seconds
+    creak: 6,         // seconds, more or less, from one creak of the timbers to the next
+    harbour: 700,     // this near a jetty the guns echo off the land
   },
   // How captains keep clear of other ships. Metres of open water between the two hulls, bow to stern
   steering: {
@@ -112,12 +125,24 @@ export const TWEAKS = {
   // On foot in a town, in metres a second
   ashore: { walk: 3.6, run: 7.5 },
   // Better guns, from a shipyard. Loading and straightness are in yard.js
+  crews: { sails: [0.65, 1.4, 2.4] }, // how fast sails go up and come down with a green, an able and a crack crew. 1 is full sail in 14 seconds on a sloop: so 21, 10 and 6 seconds. It is the same for every ship
+  // Sword fights on Easy: how the other man compares with himself on Normal. 1 is no different
+  swords: {
+    warn: 1.22,       // how long you see his blow coming
+    rest: 1.2,        // how long he waits between blows
+    guard: 0.88,      // how often he stops yours
+    feint: 0.5,       // how often he tries to fool you
+    bite: 0.78,       // how hard he hits
+    read: 0.75,       // how often he sees through your own feints
+    wind: 0.92,       // how fast he gets his breath back
+  },
   guns: { further: 1.15 }, // how far they carry beside ordinary guns, with every kind of shot: 1 is no further. Against a fort they reach no further than others
   // Fighting forts
   forts: {
     off: 240,         // metres off that your ships like to lie when you send them against one
     aid: 1500,        // metres within which a warship will come to help, or to help you
     wait: 12,         // seconds before the first of them stirs
+    few: 6,           // with no more men than this left inside, a fort gives up as soon as your boats land
     bigger: 0.1,      // how much stronger a garrison is for each ship beyond two that follows you
   },
   // How many ships may sail together, your own and a partner's counted
@@ -126,6 +151,8 @@ export const TWEAKS = {
     high: 5,          // for an Admiral of privateers, or a Commodore of the pirates
     rank: 4,          // the step on either ladder that brings the fifth: 4 is the second highest
     big: 3,           // with this many ships following you, forts, convoys and invasions are a little stronger
+    guard: 650,       // an enemy ship this near, while you attack a fort, draws off some of your fleet
+    split: 3,         // with this many ships or more only half go for her, and the rest keep at the fort; with fewer, all go
     beside: 60,       // metres between the two columns when more than two follow you
   },
   // Shots that hit the wrong ship

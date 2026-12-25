@@ -66,7 +66,7 @@ export function stepRig(s, orders, windFrom, w, dt, env) {
   const out = [], say = (text, tone = 'warn') => out.push({ type: 'say', text, tone }), pace = HEAVY.pace[env.crew] * spirit(s);
   const twa = wrap180(windFrom - s.heading), a = Math.abs(twa), side = Math.sign(twa) || 1;
   orders.sail = Math.min(orders.sail, maxSail(s.rig));
-  const step = dt * pace / 3.5 / typeOf(s).sails; s.set += clamp(orders.sail - s.set, -step, step);
+  const step = dt * TWEAKS.crews.sails[env.crew] * spirit(s) / 3.5 / typeOf(s).sails; s.set += clamp(orders.sail - s.set, -step, step);
   const load = on.storm ? strain(s, a, w) : 0; s.load = load; if (!on.storm) { s.ev = null; s.over = 0; } s.push = 0; s.knock = Math.max(0, s.knock - dt * 14);
   // 1. overpressed: warn first, then roll
   if (load > 1) {

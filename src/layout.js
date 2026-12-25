@@ -32,3 +32,5 @@ export function layoutOf(id, kind, dry) {
   const fort = mark && P.big && kind !== 'fort' ? fortSpot(dry, mark, side, homes) : null; if (fort) for (let i = homes.length - 1; i >= 0; i--) if (over(homes[i], fort)) homes.splice(i, 1);
   return { plan, side, long, quay, finger, fort, mark: mark ?? [-48, -38 * side], square: plan === 'square' ? [-46, -34 * side] : null, homes, huts, wall: plan === 'city' && kind === 'fort', bar: [22, 66, 22 + r() * 6], id };
 }
+/** The terrace where the famous captains drink, all at one table: its floor [a0, a1, b0, b1], the table, and the seats round the far side of it [a, b, facing]. The near side is left open for whoever comes to talk. */
+export const CAPTAINS = { floor: [-8.6, -2, 6.4, 12], at: [-5.2, 9.1], seats: [1, 2, 0, 3].map((i) => { const q = -0.55 + (i - 1.5) * 1.12; return [-5.2 + Math.sin(q) * 1.85, 9.1 + Math.cos(q) * 1.85, q]; }), stand: [-4.1, 7.2] };

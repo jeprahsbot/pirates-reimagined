@@ -1,6 +1,7 @@
 // A sword fight between two captains. Six lines: high or low, and left, centre or right as you see them on the screen. No drawing in here, and the dice stay hidden.
 // You see the blow coming by how the arm is drawn back. Parry on that line in time and the other is open to a riposte.
 import { clamp } from './sailing.js';
+import { TWEAKS } from './tweaks.js';
 export const LINES = ['hl', 'hc', 'hr', 'll', 'lc', 'lr'];
 export const isHigh = (l) => l[0] === 'h', sideOf = (l) => 'lcr'.indexOf(l[1]) - 1; // -1 left, 0 centre, 1 right
 export const BOUT = {
@@ -24,12 +25,15 @@ const FOES = [ // by the crew's training: warning before a blow, rest between bl
   { warn: 0.82, rest: [0.75, 1.5], guard: 0.76, feint: 0.1, bite: 19, read: 0.42, wind: 7.5 },
   { warn: 0.66, rest: [0.55, 1.2], guard: 0.84, feint: 0.24, bite: 25, read: 0.66, wind: 9 },
 ];
+/** Easy or Normal, from the options. On Easy every man is a poorer swordsman than his crew would make him. A fight keeps the setting it began with. */
+let easy = false; export const goEasy = (on) => { easy = !!on; };
+const E = TWEAKS.swords, SOFT = FOES.map((f) => ({ warn: f.warn * E.warn, rest: f.rest.map((v) => v * E.rest), guard: f.guard * E.guard, feint: f.feint * E.feint, bite: f.bite * E.bite, read: f.read * E.read, wind: f.wind * E.wind }));
 /** What your own captain brings to a fight: his sword and his lessons. Asked afresh for every bout. */
 const PLAIN = { hit: 1, cost: 1, guard: 0, breath: 0, recover: 0 }; let brings = () => PLAIN;
 export const bear = (get) => { brings = get ?? (() => PLAIN); };
 const man = () => ({ nerve: 100, breath: 100, act: null, open: 0, lag: 0 });
 /** still: the two of them hold their ground, as they do ashore. A step back still takes you out of reach, and you close again. */
-export function newBout(skill = 1, nerve = 100, still = false) { return { still, t: 0, me: man(), foe: { ...man(), nerve }, at: 0, foeRest: 1.4, skill, arm: { ...PLAIN, ...brings() }, habits: [], tricks: 0, over: null, blows: 0 }; }
+export function newBout(skill = 1, nerve = 100, still = false) { return { still, t: 0, me: man(), foe: { ...man(), nerve }, at: 0, foeRest: 1.4, skill, easy, arm: { ...PLAIN, ...brings() }, habits: [], tricks: 0, over: null, blows: 0 }; }
 const free = (m) => !m.act && m.open <= 0 && m.lag <= 0;
 /** What you ask of your captain. False when he is not able to. */
 export function strike(b, line) { const m = b.me; if (b.over || !free(m) || m.breath < BOUT.cost * 0.6) return false; m.act = { k: 'cut', line, t: 0, draw: BOUT.draw * (m.breath < BOUT.low ? 1.45 : 1) }; m.breath = Math.max(0, m.breath - BOUT.cost * b.arm.cost); return true; }
@@ -42,7 +46,7 @@ export const press = (b, line) => (coming(b) ? parry(b, line) : b.me.act?.k === 
 export function stepBack(b) { const m = b.me; if (b.over || !free(m) || b.at <= -BOUT.floor + 0.3) return false; m.act = { k: 'back', t: 0 }; m.breath = Math.max(0, m.breath - BOUT.back); if (!b.foe.act) b.foeRest = Math.max(b.foeRest, 0.7); return true; }
 /** One step. Returns events: drawn, clash (by), hit (on, line, riposte), dodge, glance, beaten (on), feint (by), won, lost. */
 export function stepBout(b, rng, dt) {
-  const out = []; if (b.over) return out; b.t += dt; const { me, foe } = b, F = FOES[b.skill] ?? FOES[1];
+  const out = []; if (b.over) return out; b.t += dt; const { me, foe } = b, T = b.easy ? SOFT : FOES, F = T[b.skill] ?? T[1];
   for (const m of [me, foe]) { m.open = Math.max(0, m.open - dt); m.lag = Math.max(0, m.lag - dt); if (!m.act) m.breath = Math.min(100, m.breath + (m === me ? BOUT.breath + b.arm.breath : F.wind) * dt); }
   const give = (d) => { if (!b.still) b.at = clamp(b.at + d, -BOUT.floor, BOUT.floor); }; // the loser of an exchange gives ground
   const land = (by, on, sign, line, part = 1) => { // a blow arrives

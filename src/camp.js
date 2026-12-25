@@ -1,6 +1,6 @@
 // What a careening looks like from outside: guns on the sand, stores, a fire, scrapers at the planking, and tackles to the mast.
 import * as THREE from 'three';
-import { painter } from './bar.js';
+import { painter } from './painter.js';
 import { makeFigure } from './figure.js';
 import { batteryAt, CAREEN } from './careen.js';
 import { GROUND } from './ground.js';

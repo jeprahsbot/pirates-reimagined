@@ -1,6 +1,6 @@
 // What you see from the deck on a long passage: real coastlines coming up out of the haze, towns, distant sails and things in the water.
 import * as THREE from 'three';
-import { painter } from './bar.js';
+import { painter } from './painter.js';
 import { SHAPES, at } from './chart.js';
 import { ink, palm } from './land.js';
 import { PASS } from './passage.js';

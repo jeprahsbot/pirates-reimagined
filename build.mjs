@@ -9,7 +9,7 @@ import { CARD_CSS, CARD_HTML } from './src/shipcard.js';
 import { RAID_CSS, RAID_HTML } from './src/raidui.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 const which = process.argv[2] ?? 'sea', file = process.argv[3] ?? { sea: 'Sea Mockup.html', raid: 'Night Raid.html' }[which];
-const out = await build({ entryPoints: [{ sea: 'src/main.js', raid: 'src/raid.js' }[which]], bundle: true, minify: true, format: 'iife', target: ['es2020', 'safari15'], write: false, legalComments: 'inline' });
+const out = await build({ entryPoints: [{ sea: 'src/main.js', raid: 'src/raid.js' }[which]], bundle: true, minify: true, format: 'iife', target: ['es2020', 'safari15'], write: false, legalComments: 'inline', loader: { '.webp': 'dataurl' } });
 const wheel = Array.from({ length: 7 }, (_, i) => `<g transform="rotate(${(i + 1) * 45})"><path d="M0 -60 V-96" stroke="#221a14" stroke-width="9" stroke-linecap="round"/><path d="M0 -60 V-96" stroke="#7a4d28" stroke-width="6.5" stroke-linecap="round"/></g>`).join('')
   + '<circle r="68" fill="none" stroke="#221a14" stroke-width="17"/><circle r="68" fill="none" stroke="#8a5a30" stroke-width="14"/>'
   // the king spoke, upright when the rudder is straight: brass across the rim, a white band of ropework, and a big brass knob

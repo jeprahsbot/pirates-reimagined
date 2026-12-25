@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { cutlass, makeFigure } from './figure.js';
 import { shore } from './land.js';
-import { painter } from './bar.js';
+import { painter } from './painter.js';
 import { ink } from './land.js';
 const SPAN = 8.5, ROW = 8;
 /** The clearest, flattest bit of ground near a point, with room to swing a blade. */

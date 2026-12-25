@@ -1,6 +1,6 @@
 // Baracoa by night: whitewashed houses, tiled roofs, lamps, a beach and a boat.
 import * as THREE from 'three';
-import { painter } from './bar.js';
+import { painter } from './painter.js';
 import { ink } from './land.js';
 import { CELL, H, LAMPS, MAP, PLACE, W, at, mid } from './raidrules.js';
 const WALLS = [0xe9dcc0, 0xd9b98a, 0xcfd6cf, 0xe0c4a8, 0xc9a37a], ROOF = [0xa04a30, 0x8f4028, 0xb05a38];

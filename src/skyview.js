@@ -12,6 +12,8 @@ function block() {
   const t = new THREE.Data3DTexture(d, N, N, N); t.format = THREE.RGFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 export const skyUniforms = { uSkyA: { value: null }, uSkyB: { value: null }, uSkyMix: { value: 0 }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 0.94, 0.82) }, uSkyDark: { value: 0 }, uSkyWarm: { value: 0 } };
+/** For the shadows of the clouds on the sea: the same block of cloud stuff. uShade: how far the clouds have drifted, x and z; how much of the sky they cover; and how dark their shadows are, 0 for none. */
+export const shadeUniforms = { uVol: { value: null }, uShade: { value: new THREE.Vector4() } };
 /** What the sky looks like that way. Shared by the sky itself and by the water under it. */
 export const SKY_GLSL = `
   uniform sampler2D uSkyA, uSkyB; uniform float uSkyMix, uSkyDark, uSkyWarm; uniform vec3 uSunD, uSunC;
@@ -29,7 +31,7 @@ export const SKY_GLSL = `
   }`;
 export function makeSkyview(renderer) {
   const make = () => { const t = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false }); t.texture.wrapS = THREE.RepeatWrapping; return t; };
-  let [old, now, next] = [make(), make(), make()], strip = 0, fade = 1, first = true; const uniforms = { uVol: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uOff: { value: new THREE.Vector3() }, uCover: { value: 0.5 } };
+  let [old, now, next] = [make(), make(), make()], strip = 0, fade = 1, first = true; const uniforms = { uVol: shadeUniforms.uVol, uSun: { value: new THREE.Vector3(0, 1, 0) }, uOff: { value: new THREE.Vector3() }, uCover: { value: 0.5 } };
   const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `precision highp float; precision highp sampler3D; varying vec2 v; uniform sampler3D uVol; uniform vec3 uSun, uOff; uniform float uCover;
     const float LO = 850.0, HI = 1950.0, R = 90000.0;
     float dens(vec3 p, float y, bool full) { float t = (y - LO) / (HI - LO); if (t < 0.0 || t > 1.0) return 0.0; vec3 q = (p + uOff) / 5200.0;
@@ -49,7 +51,7 @@ export function makeSkyview(renderer) {
   return {
     /** sky: where the sun is, how far the clouds have drifted, how much of the sky they cover. strips: how many turns a new painting is spread over. */
     step(sky, dt, strips = TWEAKS.look.skyTurns) {
-      uniforms.uVol.value ??= block(); if (first) { begin(sky); run(0, W); [old, now, next] = [next, next === now ? old : now, old]; [now, old] = [old, now]; first = false; fade = 1; begin(sky); return show(); }
+      uniforms.uVol.value ??= block(); shadeUniforms.uShade.value.set(sky.x, sky.z, sky.cover, sky.shade ?? 0); if (first) { begin(sky); run(0, W); [old, now, next] = [next, next === now ? old : now, old]; [now, old] = [old, now]; first = false; fade = 1; begin(sky); return show(); }
       if (fade < 1) { fade = Math.min(1, fade + dt / 2.5); return show(); } const w = Math.ceil(W / strips); if (strip === 0) begin(sky); run(strip * w, w);
       if (++strip * w >= W) { strip = 0; [old, now, next] = [now, next, old]; fade = 0; } show();
     }, redo() { first = true; strip = 0; } };
