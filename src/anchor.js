@@ -1,12 +1,13 @@
 // Ships at anchor: who lies where, how good a watch she keeps, and how long it takes to get her moving. No drawing in here.
 import { clamp, wrap180, wrap360 } from './sailing.js';
 import { GROUND, draughtOf } from './ground.js';
+import { night } from './hours.js';
 export const ANCHOR = {
   port: [80, 190], bay: [120, 260], // seconds she lies off a port, and in a quiet bay for wood and water
   often: 0.65, stop: 0.5,           // how many traders anchor off a port; how many voyages begin with a call at a quiet bay
   room: 75, quiet: 330,             // metres between ships; how far a quiet bay is from any harbour
   cut: [16, 9],                     // seconds to cut the cable and make sail: most ships, and a man-of-war with a crack crew
-  watch: 0.4, guns: 170, look: 2.5, spot: 0.45, // how much of the usual distance her watch sees trouble at; metres at which they notice guns run out; how often they look, and the chance they notice
+  watch: 0.4, guns: 170, look: 2.5, spot: 0.45, // how much of the usual distance her watch sees trouble at; metres at which they notice guns run out, and less by night; how often they look, and the chance they notice
   shock: 0.2,                       // how much likelier a merchantman is to give up while she is still at her cable
 };
 const rad = Math.PI / 180, some = ([a, b], rng) => a + rng() * (b - a);
@@ -27,6 +28,6 @@ export function swing(s, you, seen, from, crack, rng, dt) {
   if (s.struck || s.gone || s.taken) return null;
   if (!s.mind.calm) { if (s.cut == null) { s.cut = ANCHOR.cut[crack ? 1 : 0]; for (const g of [s.guns.port, s.guns.stbd]) g.load = 0; return 'alarm'; } if ((s.cut -= dt) <= 0) { weigh(s); return 'cut'; } return null; }
   s.cut = null; if ((s.lies -= dt) <= 0) { weigh(s); return 'weigh'; }
-  if (you && (s.peek -= dt) <= 0) { s.peek = ANCHOR.look; const d = Math.hypot(you.x - s.x, you.z - s.z); if ((d < seen * ANCHOR.watch || (you.guns?.run > 0.3 && d < ANCHOR.guns)) && rng() < ANCHOR.spot * (crack ? 1.5 : 1)) { s.mind.calm = false; s.mind.next = s.mind.safe = 0; return swing(s, you, seen, from, crack, rng, 0); } }
+  if (you && (s.peek -= dt) <= 0) { s.peek = ANCHOR.look; const d = Math.hypot(you.x - s.x, you.z - s.z); if ((d < seen * ANCHOR.watch || (you.guns?.run > 0.3 && d < ANCHOR.guns * night.seen)) && rng() < ANCHOR.spot * (crack ? 1.5 : 1)) { s.mind.calm = false; s.mind.next = s.mind.safe = 0; return swing(s, you, seen, from, crack, rng, 0); } }
   return null;
 }

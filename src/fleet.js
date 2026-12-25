@@ -67,7 +67,7 @@ export function station(lead, n, port, spot = null, train = 1) {
 export function serve(s, lead, n, foe, duty, friends, world, env, port, dt) {
   const m = s.mind; env.ease = MATES[rank(m.mate)]; env.foul = (f, q) => friends.some((o) => { const d = Math.hypot(o.x - f.x, o.z - f.z), b = (p) => Math.atan2(p.x - f.x, f.z - p.z) * 180 / Math.PI; return d < Math.hypot(q.x - f.x, q.z - f.z) + 25 && Math.abs(wrap180(b(o) - b(q))) < 9 + 700 / Math.max(d, 20); });
   env.foe = duty === 'follow' && foe && !foe.gone && !foe.struck && !foe.taken && !foe.away && foe.mind && !foe.mind.calm && !spent(s) && !env.hold ? foe : null;
-  const now = duty === 'follow' ? null : duty; if (now) { s.close = 0; m.pace = 1; } if (m.duty !== now) Object.assign(m, { duty: now, escort: !now, calm: !now, way: null, next: 0, tack: 0, fall: 0, aim: 0 }); m.near = friends;
+  const now = duty === 'follow' ? null : duty; if (now) m.pace = 1; if (m.duty !== now) Object.assign(m, { duty: now, escort: !now, calm: !now, way: null, next: 0, tack: 0, fall: 0, aim: 0 }); m.near = friends;
   const r = now ? stepFoe(s, foe, world, env, dt) : follow(s, lead, n, world, env, port, dt); if (r.shells.length) m.shots++; return r;
 }
 /** Which of your ships the enemy goes for: the nearest, though she would rather have you, and does not change her mind lightly. */
@@ -76,7 +76,7 @@ export function quarry(foe, lead, mates, was) { let best = lead, least = 1e9; fo
 export function follow(s, lead, n, world, env, port, dt) {
   const m = s.mind, p = station(lead, n, port, m.spot, world.train), d = Math.hypot(p.x - s.x, p.z - s.z), to = Math.atan2(p.x - s.x, s.z - p.z) * 180 / Math.PI, ahead = d < 160 && Math.abs(wrap180(to - lead.heading)) > 95;
   const h = lead.heading * Math.PI / 180, on = p.still ? 0 : 70; m.way = { x: p.x + Math.sin(h) * on, z: p.z - Math.cos(h) * on }; // steer for a point a little ahead of her station, so that she settles on your course
-  m.top = p.still ? (d < 38 ? 0 : d < 130 ? 1 : d < 300 ? 2 : 4) : d > 130 ? 4 : ahead ? 1 : d > 45 ? Math.min(4, Math.round(lead.set) + 1) : Math.max(1, Math.round(lead.set)); s.close = Math.max(0, typeOf(s).lay - typeOf(lead).lay + 3); m.pace = p.still ? 1 : ahead ? 0.8 : 1 + clamp((d - 50) / 110, 0, 1.5); // company is kept: she points as high as you do, and a ship left behind is driven harder
+  m.top = p.still ? (d < 38 ? 0 : d < 130 ? 1 : d < 300 ? 2 : 4) : d > 130 ? 4 : ahead ? 1 : d > 45 ? Math.min(4, Math.round(lead.set) + 1) : Math.max(1, Math.round(lead.set)); m.pace = !p.still && ahead ? 0.8 : 1; // she sails at her own real speed and points no higher than she can: a slow ship drops astern of a fast one until you shorten sail. Ahead of her station she spills a little wind
   return stepFoe(s, lead, world, env, dt);
 }
 /** Friends fend off: no damage, just a shove apart. */

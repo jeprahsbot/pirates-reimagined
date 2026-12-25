@@ -19,8 +19,8 @@ export const hidden = (s) => !!s.falseFlag && !s.bared;
 /** A pirate often sails under somebody else's flag. */
 export function disguise(s, rng) { if (rng() < 0.55) { const l = ['britain', 'spain', 'france', 'dutch']; s.falseFlag = l[Math.floor(rng() * l.length)]; s.bared = false; } return s; }
 export const FLY = { kin: 120, black: 340, strike: 0.12, known: 70 }; // metres at which a frightened ship of the flag you fly knows you; at which any trader runs from the black flag; how much likelier she is to strike to it; how loud the talk must be before no flag fools anyone
-/** How near you may come before a trader runs. see: how near without any flag to go by; frightened: is she on her guard at all. 0: she does not mind you. */
-export function dread(flag, s, level, frightened, see) { if (flag === 'black') return Math.max(FLY.black, frightened ? see : 0); if (!frightened) return 0; return flag && flag === nationOf(s) && level < FLY.known ? Math.min(see, FLY.kin) : see; }
+/** How near you may come before a trader runs. see: how near without any flag to go by; frightened: is she on her guard at all; light: how much of the usual distance a flag is seen at, by night. 0: she does not mind you. */
+export function dread(flag, s, level, frightened, see, light = 1) { if (flag === 'black') return Math.max(FLY.black * light, frightened ? see : 0); if (!frightened) return 0; return flag && flag === nationOf(s) && level < FLY.known ? Math.min(see, FLY.kin) : see; }
 /** Draws a flag into a small canvas. */
 export function paintFlag(x, w, h, id) {
   const r = (c, a, b, p, q) => { x.fillStyle = c; x.fillRect(a * w, b * h, p * w, q * h); };

@@ -56,7 +56,7 @@ export const CARGO = { speed: 0.15, turn: 0.15, slow: 0.35, stiff: 0.2 };
 /** Moves the ship on. orders.helm is -1 (port) to 1 (starboard); The sail actually set is s.set (see rig.js). */
 export function sail(s, orders, windFrom, wind, dt) {
   const twa = wrap180(windFrom - s.heading);           // positive: wind over the starboard side
-  const a = Math.abs(twa), power = rigPower(s), T = typeOf(s), fine = s.sweet ?? 0, full = on.hold ? s.laden ?? 0 : 0, near = a < 90 ? a + FEEL.point * fine + (s.close ?? 0) * Math.min(1, (90 - a) / 25) : a; // close: a ship following you is let point nearly as high as you do
+  const a = Math.abs(twa), power = rigPower(s), T = typeOf(s), fine = s.sweet ?? 0, full = on.hold ? s.laden ?? 0 : 0, near = a < 90 ? a + FEEL.point * fine : a;
   // trim: how fast her hull is beside a sloop's; laden: how full her hold is, 0 to 1
   let goal = targetSpeed(near, wind, power, T) * (1 + FEEL.speed * fine) * (s.fit?.copper ? FEEL.copper : 1) * (0.55 + 0.45 * s.hull / 100) * (s.plug ? 0.8 : 1) * (s.tired ? 0.93 : 1) * (on.careen ? 1 - FOUL.drag * s.weed / 100 : 1) * (s.pace ?? 1) * (s.trim ?? 1) * (1 - CARGO.speed * full); s.weed = on.careen ? Math.min(100, s.weed + FOUL.grow * (s.fit?.copper ? YARD.weed : 1) * dt) : 0; // a hurt hull drags
   const headToWind = near < 38 + T.lay && power > 0 && !T.oars;
@@ -65,7 +65,7 @@ export function sail(s, orders, windFrom, wind, dt) {
   s.speed -= s.speed * Math.min(0.5, Math.abs(s.turn) * 0.006 * dt);
   const bite = clamp(s.speed / 4.5, -0.35, 1);            // no way on, no steering
   let turn = orders.helm * T.turn * (1 + FEEL.turn * fine) * (1 - CARGO.turn * full) * bite;
-  if (a < TUNE.closest + T.lay - (s.close ?? 0) && s.speed < 1.5 && power > 0) turn -= (Math.sign(twa) || 1) * 2.5; // the bow falls off
+  if (a < TUNE.closest + T.lay && s.speed < 1.5 && power > 0) turn -= (Math.sign(twa) || 1) * 2.5; // the bow falls off
   s.turn += (turn - s.turn) * Math.min(1, dt / 0.8);
   s.heading = wrap360(s.heading + (s.turn + s.push) * dt);
   const heel = headToWind ? 0 : heelFor(a, wind, power, T) * (1 - CARGO.stiff * full) * Math.sign(twa) + s.knock * (Math.sign(twa) || 1);

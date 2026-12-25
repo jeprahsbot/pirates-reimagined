@@ -27,7 +27,7 @@ export const SAY = {
     sails: { after: 10, text: () => 'Half that canvas is rags. Furl it when we have sea room, and the hands will patch it.' },
     foul: { after: 20, text: (c) => `She is dragging a garden behind her: ${few(c.ship.weed)} in the hundred of her bottom is weed. We ought to scrape it.` },
     hands: { after: 20, text: (c) => `${few(c.ship.crew)} hands, Captain, and she wants ${few(c.wants)} to be worked and fought. There are men to be had in any tavern.` },
-    mood: { after: 20, text: (c) => (c.plunder > 100 ? `The men are muttering. There are ${few(c.plunder)} silver in the chest, and they know it. Share it out at the next port.` : 'The men are muttering, Captain. A prize would mend that, or a few nights in a friendly port.') },
+    mood: { after: 20, text: (c) => (c.plunder > 100 ? `The men are muttering. There are ${few(c.plunder)} silver in the chest, and they know it. Share it out at the next port.` : 'The men are muttering, Captain. A prize would mend that, or a round of rum (R), if we have any.') },
     rich: { after: 25, text: (c) => `${few(c.plunder)} silver in the chest and not a coin of it shared. I would see to that before somebody takes it from us.` },
   },
 };

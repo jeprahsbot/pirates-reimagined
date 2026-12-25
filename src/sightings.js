@@ -12,6 +12,8 @@ export function lastSeen(find, here, day) {
 }
 /** A point on the chart, as a sailor would give it. */
 export function bearings(x, y, skip = null) { const l = PLACES.filter((p) => p.id !== skip).map((p) => { const [a, b] = at(p.lat, p.lon); return { p, a, b, d: Math.hypot(a - x, b - y) * (p.big ? 0.7 : 1) }; }).sort((q, r) => q.d - r.d)[0], d = Math.hypot(l.a - x, l.b - y), k = Math.round((Math.atan2(x - l.a, l.b - y) * 180 / Math.PI + 360) / 45) % 8; return d < 18 ? `close off ${l.p.name}` : `some ${Math.round(d / 10) * 10} miles ${POINTS[k]} of ${l.p.name}`; }
+/** How to find a port, for somebody who has never been there: how far, and which way. Nothing for one that is close by or not on the chart. */
+export function wayThere(from, to) { if (!placeOf(to)) return ''; const [x, y] = where(from), [a, b] = where(to), d = Math.hypot(a - x, b - y), k = Math.round((Math.atan2(a - x, y - b) * 180 / Math.PI + 360) / 45) % 8; return d < 5 ? '' : `, about ${Math.max(10, Math.round(d / 10) * 10).toLocaleString('en-GB')} miles to the ${POINTS[k]}`; }
 export const ago = (n) => (n < 0.75 ? 'today' : n < 1.6 ? 'yesterday' : `${Math.round(n)} days ago`), about = (n) => (n < 7 ? 'some days ago' : n < 11 ? 'a week ago, or a little more' : n < 18 ? 'about a fortnight ago' : 'three weeks ago, or more');
 const TELLERS = ['A turtler was in here who', 'The packet’s mate', 'A fisherman, sober for once,', 'My cousin’s husband', 'A Dutchman with a load of cheese'];
 /** The words. what: "the Silver Fleet"; n: a number, to choose who told it. */

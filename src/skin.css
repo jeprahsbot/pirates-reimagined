@@ -21,10 +21,10 @@ body:not(.drawn) {
   .tag { border: 1px solid #8a6528; border-radius: 5px; background: rgb(240 226 190 / .93); box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
   #log { padding: 0; } #logb:hover { background: rgb(255 250 230 / .5); }
   /* the big pages: paper in the great frame */
-  :is(#menu, #guide, #keysc, #options, #captains, #ledger, #robe, #shipsc, #cards, #startp, #help) { border: 34px solid transparent; border-image: url(../art/frame.webp) 56 / 40px; border-radius: 24px; background-clip: padding-box; box-shadow: 0 14px 60px rgb(0 0 0 / .65); padding: 12px 18px; }
+  :is(#menu, #guide, #keysc, #options, #captains, #ledger, #robe, #shipsc, #cards, #startp, #loadp, #help) { border: 34px solid transparent; border-image: url(../art/frame.webp) 56 / 40px; border-radius: 24px; background-clip: padding-box; box-shadow: 0 14px 60px rgb(0 0 0 / .65); padding: 12px 18px; }
   #cards { background: url(../art/wood.webp); background-clip: padding-box; } #keysc .keynote { background: #ecdfbd; }
   :is(#menu, #guide, #keysc, #options, #captains, #ledger, #robe, #shipsc, #help) h2 { font-size: 25px; } #menu h2 { text-align: center; }
-  #menu { width: min(480px, calc(100vw - 28px)); background: url(../art/wood.webp); background-clip: padding-box; color: var(--cream); padding: 14px 24px; } #menu .fine { color: #cdb98b; text-align: center; } #menu > button { text-align: center; min-height: 42px; }
+  #menu { width: min(480px, calc(100vw - 28px)); background: url(../art/wood.webp); background-clip: padding-box; color: var(--cream); padding: 14px 24px; } #menu .fine { color: #cdb98b; text-align: center; } #menu button { text-align: center; min-height: 42px; } #menu h3 { text-align: center; color: var(--gilt); }
   /* along the top right: round brass buttons */
   #look { gap: 10px; button { position: relative; width: 62px; min-height: 80px; padding: 58px 0 0; border: 0; background: url(../art/round.webp) top center / 60px no-repeat; color: var(--cream); font-size: 13px; line-height: 1.1; font-weight: 600; white-space: nowrap; display: flex; justify-content: center; align-items: start; text-shadow: 0 1px 3px #04141c, 0 0 5px #04141c, 0 0 2px #04141c;
     &::before { content: ""; position: absolute; left: 50%; top: 15px; width: 30px; height: 30px; margin-left: -15px; background: var(--gilt); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; } &:hover { filter: brightness(1.25); } &[aria-pressed="true"]::before { background: #fff3cf; } } }

@@ -35,6 +35,8 @@ export const FACES = { havana: 0, santiago: 180, veracruz: 50, campeche: 305, ca
 export const turnOf = (id) => (FACES[id] === undefined ? 0 : (FACES[id] + 270) % 360);
 export const placeOf = (id) => PLACES.find((p) => p.id === id) ?? null;
 export const portName = (id) => FOUR.find((p) => p.id === id)?.name ?? placeOf(id)?.name ?? 'somewhere';
+/** The same, for somebody who may be far off: the three small harbours beside Parrot Cay are not on the chart by name. */
+export const farName = (id) => (placeOf(id) || !FOUR.some((p) => p.id === id) ? portName(id) : `${portName(id)}, by Parrot Cay`);
 export const isPort = (id) => FOUR.some((p) => p.id === id) || !!placeOf(id);
 { const w = ['ram', 'sails', 'guns', 'copper']; for (const p of PLACES) KNOWS[p.id] ??= w[Math.abs(seed(p.id)) % 4]; }
 /** How much land a place stands on, in square miles: an island, or the mainland. */

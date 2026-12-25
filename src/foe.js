@@ -113,7 +113,7 @@ export function command(f, t, world, env, dt) {
   // helm: a crisis first, then the best heading she can find
   if (f.ground) { f.ground.work = true; f.ground.hands ??= 5; o.helm = 0; }
   else if (!f.off) {
-    const L = typeOf(f).lay - (f.close ?? 0), idle = m.trader && m.calm; if (Math.abs(f.angle) < 44 + L && f.speed < 1.8 && !m.fall) m.fall = Math.sign(f.angle) || 1; else if (m.fall && f.speed > (m.trader && m.calm ? 2.5 : 3.6) && Math.abs(f.angle) > 58 + L) m.fall = 0;
+    const L = typeOf(f).lay, idle = m.trader && m.calm; if (Math.abs(f.angle) < 44 + L && f.speed < 1.8 && !m.fall) m.fall = Math.sign(f.angle) || 1; else if (m.fall && f.speed > (m.trader && m.calm ? 2.5 : 3.6) && Math.abs(f.angle) > 58 + L) m.fall = 0;
     if (m.fall && Math.abs(f.angle) > 25) m.fall = Math.sign(f.angle); // never try to fall off through the wind
     if (m.wear && f.angle * m.wear > 0 && Math.abs(f.angle) < 135) { m.wear = 0; m.hold = 60; } if (m.hold > 0) m.hold -= dt; // having come round, she stands on for a while
     if (m.wear) { m.fall = m.tack = 0; m.want = wrap360(world.from - (f.angle * m.wear > 0 || Math.abs(f.angle) > 140 ? m.wear * 115 : 180)); } // wearing round: her stern goes through the wind instead of her bow

@@ -32,7 +32,7 @@ export const KINDS = {
   jamaica: { word: 'A Jamaica sloop', type: 'jamaica', crew: [32, 44], guns: 5, trim: 1, hold: HOLD.sloop, base: 640, chest: [60, 160], nerve: 0.55 },
   privateer: { word: 'A privateer sloop', type: 'privateer', crew: [80, 100], guns: 8, trim: 1, hold: HOLD.war, base: 1050, chest: [80, 200], nerve: 0.3, bold: true, navy: true },
   warsloop: { word: 'A great war sloop', type: 'warsloop', crew: [105, 125], guns: 10, trim: 1, hold: HOLD.war, base: 1600, chest: [120, 260], nerve: 0.12, bold: true, navy: true, crack: true },
-  brig: { word: 'A merchant brigantine', type: 'brigantine', crew: [28, 38], guns: 3, trim: 0.76, hold: HOLD.brig, base: 640, chest: [40, 110], nerve: 0.8 },
+  brig: { word: 'A merchant brigantine', type: 'brigantine', crew: [28, 38], guns: 3, most: 5, trim: 0.76, hold: HOLD.brig, base: 640, chest: [40, 110], nerve: 0.8 },
   galley: { word: 'A great three-masted merchantman', type: 'galley', crew: [46, 60], guns: 5, trim: 0.78, hold: HOLD.galley, base: 1150, chest: [180, 340], nerve: 0.45 },
   packet: { word: 'A fast packet schooner', type: 'schooner', crew: [28, 38], guns: 3, trim: 1, hold: HOLD.packet, base: 520, chest: [140, 260], nerve: 0.5 },
   ketch: { word: 'A trading ketch', type: 'ketch', crew: [12, 20], guns: 1, trim: 0.8, hold: HOLD.ketch, base: 230, chest: [10, 40], nerve: 1.2 },
@@ -49,6 +49,7 @@ export const KINDS = {
   fifty: { word: 'A man-of-war of fifty guns', type: 'fifty', crew: [220, 270], guns: 12, trim: 0.95, hold: HOLD.war, base: 2700, chest: [150, 300], nerve: 0.15, bold: true, navy: true },
   line: { word: 'A ship of the line', type: 'line', crew: [380, 460], guns: 13, trim: 0.95, hold: HOLD.war, base: 3600, chest: [250, 450], nerve: 0.1, bold: true, navy: true },
 };
+/** most: some of the kind carry more guns than others, up to this many a side. */
 /** bold: she turns and fights when attacked. navy: she carries guns, not cargo. GREAT: never two of these at once. */
 /** crack: the best of crews, always on the watch: she cannot be taken by surprise. */
 /** What a ship is worth in a fight: guns, hands, and how whole she is. */
@@ -73,7 +74,7 @@ export const roadOf = (port) => ({ x: port.berth.x + TRAFFIC.road, z: port.berth
 /** A ship of home port `from` (an id), at x, z, bound for `to`. taken: names already in use. */
 export function newTrader(x, z, heading, from, to, kind, rng, taken = [], built = from) { // built: the port whose flag she flies, when that is not the one she sails from
   const K = KINDS[kind], s = newFoe(x, z, heading), folk = folkOf(built), names = namesFor(kind, folk, built).filter((n) => !taken.includes(n)); s.name = names.length ? some(names, rng) : `${some(SHIPS[folk], rng)} II`; s.captain = some(MASTERS[folk], rng);
-  s.nation = nationOf({ livery: folk }); s.sweet = temper(s.name, s.x + s.z); Object.assign(s, { kind, type: K.type, trim: K.trim, battery: K.guns, hold: K.hold, base: K.base, chest: Math.round(within(K.chest, rng)), crew: Math.round(within(K.crew, rng)), morale: 50, cargo: {}, speed: 3, livery: kind === 'packet' ? kind : folk, ensign: LOOKS[kind === 'packet' ? kind : folk][1] });
+  s.nation = nationOf({ livery: folk }); s.sweet = temper(s.name, s.x + s.z); Object.assign(s, { kind, type: K.type, trim: K.trim, battery: K.guns + (K.most ? Math.floor((temper(s.name, 7) + 1) / 2.001 * (K.most - K.guns + 1)) : 0), hold: K.hold, base: K.base, chest: Math.round(within(K.chest, rng)), crew: Math.round(within(K.crew, rng)), morale: 50, cargo: {}, speed: 3, livery: kind === 'packet' ? kind : folk, ensign: LOOKS[kind === 'packet' ? kind : folk][1] });
   Object.assign(s.mind, { calm: true, trader: true, bold: !!K.bold, built, home: from, from, to, rest: 0, nerve: 2, plan: 'cruise', top: 3 }); s.company = s.crew; lade(s, from, rng); return s;
 }
 /** How sweetly she sails, settled when she is built: about one in seven is a sweet sailer, as many are dull, and the rest lie between. */
@@ -93,6 +94,8 @@ export function wayTo(s, to, around, room = 62) {
 export const stepAlarm = (A, dt) => { A.level = Math.max(0, A.level - TRAFFIC.alarm.fade * dt); };
 export const spread = (A, what) => { A.level = Math.min(100, A.level + TRAFFIC.alarm[what]); };
 export const shy = (A) => A.level > TRAFFIC.alarm.shy;
+/** How near you may come before a trader takes fright. By night she makes out a flag from no farther than she makes out a ship. */
+const fear = (s, you, A) => dread(you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen, night.seen);
 const threatened = (you) => you.guns?.run >= 1 && !you.gone && !you.struck;
 /** One step of a trader. you: your ship; ports: { id: { berth } }; A: { level }. Events as stepFoe, and { type: 'shy' } when she sees you and runs. */
 /** A longer sea takes longer to cross. */
@@ -108,7 +111,7 @@ export function stepTrader(s, you, ports, around, world, A, env, dt) {
     if (m.rest > 0) { m.sea = 0; m.rest -= dt; if (m.rest <= 0) { m.from = m.to; m.to = bound(ports, m.from, s.type, world.from, env.rng); m.bay = undefined; lade(s, m.from, env.rng); s.hull = Math.min(100, s.hull + 30); s.crew = Math.max(s.crew, K.crew[0]); } } else if (!m.bay && !m.post && there < 130) { m.rest = within(TRAFFIC.wait, env.rng); if (dropsHere(s, true, world.shore, world.all ?? [], env.rng)) { m.rest = s.lies; return lying(s, you, world, A, env, 0); } }
     if ((m.look = (m.look ?? 0) - dt) <= 0) { m.look = 2; m.way = m.rest > 0 ? goal : wayTo(s, goal, around); const e = (env.limit ?? 1500) - 90; m.way = { x: Math.max(-e, Math.min(e, m.way.x)), z: Math.max(-e, Math.min(e, m.way.z)) }; }
     m.top = m.rest > 0 || (m.post && there < 40) ? 0 : m.post && there > 220 ? 4 : 3;
-    if (!K.bold && !you.moored && !you.gone && !you.struck && !m.freed && d < dread(you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen) && you.speed > 1) { m.calm = false; m.plan = 'run'; m.next = 0; m.safe = 0; out.push({ type: 'shy' }); }
+    if (!K.bold && !you.moored && !you.gone && !you.struck && !m.freed && d < fear(s, you, A) && you.speed > 1) { m.calm = false; m.plan = 'run'; m.next = 0; m.safe = 0; out.push({ type: 'shy' }); }
     if (hates(s, you) && !you.board && !you.moored && !you.gone && !you.struck && !s.anchored && d < TRAFFIC.hunt * night.seen) { m.calm = false; m.next = 0; m.safe = 0; out.push({ type: 'hunts' }); }
   } else {
     m.safe = d > TWEAKS.escape.lead * night.seen * (K.bold ? 1.5 : 1) || you.moored || you.gone ? (m.safe ?? 0) + dt : 0; if (m.safe > TWEAKS.escape.hold) { m.calm = true; m.plan = 'cruise'; m.way = null; m.look = 0; m.top = 3; m.bold = !!K.bold; m.warned = false; s.guns.out = false; m.wary = 0; out.push({ type: 'lost sight' }); }
@@ -119,7 +122,7 @@ export function stepTrader(s, you, ports, around, world, A, env, dt) {
 }
 /** A trader at her anchor: a thin watch, and everybody else asleep, ashore or at the water casks. */
 function lying(s, you, world, A, env, dt) {
-  const m = s.mind, K = KINDS[s.kind], hot = !you.moored && !you.gone && !you.struck && !you.board, seen = !hot || m.freed ? 0 : K.navy && K.bold ? (hates(s, you) ? TRAFFIC.hunt * night.seen : 0) : dread(you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen), was = m.calm, e = swing(s, m.freed ? null : you, seen, world.from, !!K.crack, env.rng, dt), out = [];
+  const m = s.mind, K = KINDS[s.kind], hot = !you.moored && !you.gone && !you.struck && !you.board, unknown = night.dark > 0.5 && !night.lit, seen = !hot || m.freed || unknown ? 0 : /* a dark shape with no lanterns: nobody half asleep at an anchor can tell whose she is */ K.navy && K.bold ? (hates(s, you) ? TRAFFIC.hunt * night.seen : 0) : fear(s, you, A), was = m.calm, e = swing(s, m.freed ? null : you, seen, world.from, !!K.crack, env.rng, dt), out = [];
   if (m.rest > 0) m.rest = Math.max(0.01, s.lies); if (e === 'alarm') { m.plan = K.bold ? 'fight' : 'run'; out.push({ type: 'cable' }); if (was && hates(s, you)) out.push({ type: 'hunts' }); }
   if (e === 'cut') { m.next = 0; out.push({ type: 'away' }); } if (!m.calm && s.cut > 0 && !K.bold && Math.hypot(you.x - s.x, you.z - s.z) < TRAFFIC.yield.near && you.guns?.run >= 1 && !s.struck && (m.nerve -= dt) < 0) { m.nerve = TRAFFIC.yield.each; if (env.rng() < giveUp(s, you, env.mercy) + ANCHOR.shock) { s.struck = true; out.push({ type: 'strikes' }); } }
   return { events: out, shells: [] };

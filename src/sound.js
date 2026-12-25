@@ -20,7 +20,7 @@ export function carried(kind, at, e = EAR) {
 // ---- the channel
 function rig(ctx) {
   const bus = ctx.createGain(), hold = ctx.createDynamicsCompressor(), n = Math.round(ctx.sampleRate * 2), noise = ctx.createBuffer(1, n, ctx.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  hold.threshold.value = -9; hold.knee.value = 6; hold.ratio.value = 10; hold.attack.value = 0.002; hold.release.value = 0.16; bus.connect(hold).connect(ctx.destination); return { ctx, bus, noise, rooms: {} };
+  hold.threshold.value = -9; hold.knee.value = 6; hold.ratio.value = 10; hold.attack.value = 0.002; hold.release.value = 0.16; bus.connect(hold).connect(ctx.destination); return { ctx, bus, noise, rooms: {}, open: ctx.destination }; // open: past the holding down, for the guns, which it would dull
 }
 /** The echo itself: noise that dies away, louder at each wall. Made the first time it is wanted. */
 function echo(R, name) {
@@ -31,8 +31,8 @@ function echo(R, name) {
 const FALL = Float32Array.from({ length: 33 }, (_, i) => (1 - i / 32) ** 2);
 /** Makes one sound at time t on this channel. */
 function make(R, kind, vol, t, way, room) {
-  const { ctx } = R; let out = R.bus;
-  if (way.pan || way.top < 19000 || room) { out = ctx.createGain(); let end = out; if (way.top < 19000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = way.top; end = end.connect(f); } const p = way.pan && ctx.createStereoPanner?.(); if (p) { p.pan.value = way.pan; end = end.connect(p); } end.connect(R.bus); if (room) end.connect(room); }
+  const { ctx } = R, to0 = kind === 'cannon' || kind === 'boom' ? R.open : R.bus; let out = to0;
+  if (way.pan || way.top < 19000 || room) { out = ctx.createGain(); let end = out; if (way.top < 19000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = way.top; end = end.connect(f); } const p = way.pan && ctx.createStereoPanner?.(); if (p) { p.pan.value = way.pan; end = end.connect(p); } end.connect(to0); if (room) end.connect(room); }
   const ring = (f, len, v, type = 'triangle', wait = 0, to = 0.96) => { const o = ctx.createOscillator(), g = ctx.createGain(), a = t + wait; o.type = type; o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(f * to, a + len); g.gain.setValueAtTime(v * vol, a); g.gain.exponentialRampToValueAtTime(0.0002, a + len); o.connect(g).connect(out); o.start(a); o.stop(a + len); };
   const hiss = (len, freq, v, { wait = 0, up = 0, q = 0.8, end = 0, type = 'bandpass' } = {}) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), a = t + wait; s.buffer = R.noise; s.loop = true; f.type = type; f.frequency.setValueAtTime(freq, a); if (end) f.frequency.exponentialRampToValueAtTime(end, a + len); f.Q.value = q; g.gain.value = 0; if (up) { g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v * vol, a + up); } g.gain.setValueCurveAtTime(FALL.map((k) => k * v * vol), a + up + 0.0005, len - up); s.connect(f).connect(g).connect(out); s.start(a, Math.random() * 1.9); s.stop(a + len + 0.01); }, r = Math.random;
   if (kind === 'clash') { const f = 1900 + r() * 700; ring(f, 0.35, 0.05); ring(f * 1.51, 0.25, 0.035); ring(f * 2.27, 0.16, 0.025, 'square'); hiss(0.05, 4000, 0.15); }
@@ -45,12 +45,10 @@ function make(R, kind, vol, t, way, room) {
   if (kind === 'bell') { ring(1180, 0.9, 0.06); ring(1770, 0.6, 0.03); }
   if (kind === 'lock') hiss(0.03, 2600, 0.2);
   if (kind === 'coin') { ring(2600, 0.3, 0.04); ring(3900, 0.25, 0.03); }
-  if (kind === 'boom') hiss(0.7, 900, 1, { type: 'lowpass', end: 70 }); // something heavy: a mast, a hull, a pistol volley
-  if (kind === 'cannon') { const f = 60 - r() * 10; ring(f, 0.42, 0.95, 'sine', 0, 0.72); hiss(0.035, 1700 + r() * 1200, 1.1, { q: 0.6 }); hiss(0.75, 1000, 0.85, { type: 'lowpass', end: 65 }); } // a thump in the chest, the crack, and the rumble that rolls away. No two guns are quite the same
+  if (kind === 'cannon' || kind === 'boom') { const o = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), len = 0.9; o.buffer = R.noise; o.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(70, t + 0.5); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(vol * Math.exp(-7), t + len); o.connect(f).connect(g).connect(out); o.start(t, r()); o.stop(t + len); } // a gun, or something as heavy (a mast, a hull): one puff of noise that rolls away. A thump and a crack were tried in build 35, and liked less
   if (kind === 'splash') { hiss(0.55, 1500, 0.32, { up: 0.03, q: 0.5, end: 500 }); hiss(0.3, 260, 0.3, { up: 0.015 }); }
   if (kind === 'chain') for (let i = 0; i < 7; i++) { ring(1500 + r() * 1900, 0.05, 0.05, 'triangle', i * 0.04 + r() * 0.012); if (i < 5) hiss(0.06, 800, 0.10, { wait: i * 0.075 }); } // two balls and a chain, whirling as they go
   if (kind === 'creak') { const f = 34 + r() * 26, len = 0.45 + r() * 0.5, o = ctx.createOscillator(), b = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (1.3 + r() * 0.5), t + len * 0.6); o.frequency.linearRampToValueAtTime(f * 1.1, t + len); b.type = 'bandpass'; b.frequency.value = 480 + r() * 380; b.Q.value = 5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * vol, t + len * 0.4); g.gain.linearRampToValueAtTime(0, t + len); o.connect(b).connect(g).connect(out); o.start(t); o.stop(t + len); } // timber that sticks and slips
-  // under your boots
 }
 let main = null; const last = {}; export const made = {}; // how many of each kind have sounded, for the checks
 /** May this one sound? Not if the same kind has just sounded at least as loud: it is dropped, not kept for later. */

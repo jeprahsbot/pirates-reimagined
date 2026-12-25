@@ -27,6 +27,13 @@ export const TWEAKS = {
     creak: 6,         // seconds, more or less, from one creak of the timbers to the next
     harbour: 700,     // this near a jetty the guns echo off the land
   },
+  // The band in the tavern. How loud, 0 to 1
+  music: {
+    street: 0.06,     // far down the street
+    door: 0.7,        // outside, by the bar
+    inside: 1,        // when you have walked in
+    hush: 0.4,        // while somebody speaks to you: 0.4 of what it was
+  },
   // How captains keep clear of other ships. Metres of open water between the two hulls, bow to stern
   steering: {
     anchored: 26,     // round a ship at anchor or at a jetty
@@ -137,6 +144,28 @@ export const TWEAKS = {
     wind: 0.92,       // how fast he gets his breath back
   },
   guns: { further: 1.15 }, // how far they carry beside ordinary guns, with every kind of shot: 1 is no further. Against a fort they reach no further than others
+  // What the captain writes down
+  tips: {
+    last: 24,         // days that the gold ring stays on the chart round the last place you were told of
+    gone: 45,         // days after a treasure fleet was to gather that it stays in the calendar
+  },
+  // Raking: every ball is judged by itself, by where it goes in and how squarely
+  rake: {
+    within: 0.55,     // as a gun comes to bear it is laid within this much of her width, seen from where you are: 1 is out to the very edge
+    seen: [25, 45],   // degrees off her stern or bow: nearer than the first the guns aim for it, and beyond the second they aim for all of her
+    end: 0.8,         // how close to the very end they aim: 1 is right at it
+    glance: 0.55,     // the harm done by a ball that barely grazes her side; one that strikes square does 1
+    crew: 0.85,       // how much worse it is for the crew, for each breadth of deck the ball crosses beyond the first
+    grape: 0.15,      // the same for grape, which her timbers mostly stop
+    most: 2.9,        // breadths of deck at which a ball is spent
+    bow: 0.8,         // how squarely shot from ahead strikes the round of the bow; the flat of the stern is 1
+    ends: 1.15,       // harm to the hull through the thin planking of stern or bow
+    called: 1.7,      // breadths of deck a ball must cross before the lookout calls it a rake
+  },
+  // The telescope, when you point it at a place and not at a ship
+  glass: {
+    across: 90,       // metres of shore you see from side to side; smaller brings it nearer
+  },
   // Fighting forts
   forts: {
     off: 240,         // metres off that your ships like to lie when you send them against one
@@ -153,6 +182,7 @@ export const TWEAKS = {
     big: 3,           // with this many ships following you, forts, convoys and invasions are a little stronger
     guard: 650,       // an enemy ship this near, while you attack a fort, draws off some of your fleet
     split: 3,         // with this many ships or more only half go for her, and the rest keep at the fort; with fewer, all go
+    left: [450, 200], // metres astern at which the lookout says that a ship of yours cannot keep up, and how near she must come before he says it again
     beside: 60,       // metres between the two columns when more than two follow you
   },
   // Shots that hit the wrong ship
@@ -201,7 +231,8 @@ export const TWEAKS = {
     rows: { off: 115, gap: 96, lane: 74, deep: 5, wide: 5 }, // metres: from the jetty to the first row, between ships, half the width of the open way in; then how many rows, and how many ships on each side of the way
     lies: [500, 3000], // seconds one of them lies there before she sails
     light: 0.65,      // how many of those at anchor have landed their cargo already, as a part of one
-    guard: 10,        // seconds before the guard ship of a great port moves, when you attack or board somebody there
+    watch: 'privateer', // the kind of guard ship a middling port has (traffic.js); a great port has a frigate or a privateer brigantine
+    guard: 10,        // seconds before the guard ship moves, when you attack or board somebody there
     shut: 25,         // days a nation's port stays closed to you after you attack or board a ship under its windows
     haven: { shut: 12 }, // the same for a pirate haven, when you rob a ship in its own harbour. What the captains think of it is `guest`, under careers
     rescue: [10, 0.3], // by day in a great port, men come off in boats to help a ship you board: this many, and this many more for each of your own crew
@@ -224,6 +255,14 @@ export const TWEAKS = {
     forgive: [0.4, 40], // silver off the price on your head there for each ton of honest cargo sold at a profit, and the most for one sale
   },
   // Rank with a nation, and rank among the pirates. One line for each step above the lowest
+  rum: {
+    price: 4,         // silver a cask in a tavern
+    men: 50,          // hands that one cask serves, for one round
+    most: 10,         // rounds of it there is room for, besides what lies in the hold
+    ton: 4,           // casks in a ton of rum from the hold
+    cheer: 9, dull: 2, least: 1, // how much a round lifts their spirits; how much less for each round they have lately had; and never less than this
+    fade: 0.35,       // how fast they forget the last rounds, each day
+  },
   careers: {
     nation: [
       { name: 20, fame: 0, service: 0 },     // Friend of the port. name: good name; service: what you have done for them
