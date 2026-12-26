@@ -11,8 +11,9 @@ export function shoreMix({ at = null, near = {}, aboard = false, big = false, ch
   return q;
 }
 const EVERY = { talk: [0.5, 1.6], laugh: [9, 20], hammer: [5, 13], bell: [55, 110], dog: [14, 38], hen: [7, 20], bird: [3, 9], scrape: [1.6, 3.6] }; // seconds from one to the next
-export function makeShore(ctx, noise, dest) {
-  const out = ctx.createGain(); out.gain.value = 0.5; out.connect(dest); const wait = Object.fromEntries(Object.keys(EVERY).map((k) => [k, Math.random() * EVERY[k][0]])); let air = null; const heard = {}, band = makeBand(ctx, noise, out);
+/** stage: where the band is heard, apart from the rest, so that it has a volume of its own. */
+export function makeShore(ctx, noise, dest, stage = dest) {
+  const out = ctx.createGain(); out.gain.value = 0.5; out.connect(dest); const wait = Object.fromEntries(Object.keys(EVERY).map((k) => [k, Math.random() * EVERY[k][0]])); let air = null; const heard = {}, half = ctx.createGain(), band = makeBand(ctx, noise, half); half.gain.value = 0.5; half.connect(stage);
   const env = (t, len, v, up = 0.02) => { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(Math.max(0.0002, v), t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + len); return g; };
   const place = (pan = Math.random() * 1.6 - 0.8) => { const p = ctx.createStereoPanner?.(); if (!p) return out; p.pan.value = pan; p.connect(out); return p; };
   const tone = (type, t, len, v, pitch, to, { band = 0, q = 1, up = 0.02 } = {}) => { const o = ctx.createOscillator(), g = env(t, len, v, up); o.type = type; o.frequency.setValueAtTime(pitch[0], t); pitch.slice(1).forEach((f, i) => o.frequency.exponentialRampToValueAtTime(f, t + len * (i + 1) / (pitch.length - 1))); if (band) { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = band; f.Q.value = q; o.connect(f).connect(g); } else o.connect(g); g.connect(to); o.start(t); o.stop(t + len + 0.02); };
