@@ -42,8 +42,8 @@ export const TYPES = {
   frigate: { name: 'light frigate', deck: 32.3, wide: 1.33, tall: 1.62, deep: 1.24, draught: 3.7, places: row(10, 12.4, -11.6), hands: 200, prize: 30, weight: 1.6,
     lay: 13, top: 14.4, light: 14, heel: 0.68, turn: 14.5, accel: 8.5, carry: 18, sails: 1.5, tough: 2.6, mass: 3.4, polar: SQUARE(13), words: 'Twenty good guns, and the legs to choose her fights.' },
   // The light and heavy sisters. all: how many guns she carries in all, where there is a lower deck too.
-  corsair: { name: 'privateer brigantine', deck: 27.6, wide: 1.14, tall: 1.26, deep: 1.12, draught: 3.5, places: row(9, 9.8, -9.8), hands: 130, prize: 24, weight: 1.15,
-    lay: 8, top: 12.5, light: 11.6, heel: 0.8, turn: 17, accel: 6.8, carry: 16, sails: 1.35, tough: 1.65, mass: 2, words: 'A brigantine built to fight: eighteen guns and a crowd of men.',
+  corsair: { name: 'privateer brigantine', deck: 27.6, wide: 1.14, tall: 1.26, deep: 1.12, draught: 3.5, places: row(9, 9.8, -9.8), hands: 130, prize: 24, weight: 1.4,
+    lay: 8, top: 12.5, light: 11.6, heel: 0.8, turn: 17, accel: 6.8, carry: 16, sails: 1.35, tough: 1.85, mass: 2, words: 'A brigantine built to fight: eighteen heavy guns, stout sides and a crowd of men. A sloop will out-turn her, but not outshoot her.',
     polar: [[0, 0], [46, 0], [58, 0.56], [69, 0.73], [79, 0.85], [94, 0.95], [115, 1], [140, 1], [160, 0.92], [180, 0.83]] },
   armed: { name: 'armed merchantman', deck: 33.4, wide: 1.36, tall: 1.6, deep: 1.32, draught: 4, places: row(12, 12.8, -12.6), hands: 190, prize: 30, weight: 1.15,
     lay: 14, top: 13.1, light: 14.8, heel: 0.63, turn: 13, accel: 9.5, carry: 20, sails: 1.55, tough: 2.2, mass: 3.6, polar: SQUARE(14), words: 'A deep hold, and twenty-four guns to keep it hers.' },
@@ -55,8 +55,8 @@ export const TYPES = {
     lay: 17, top: 14, light: 19, heel: 0.5, turn: 11, accel: 11, carry: 23, sails: 1.8, tough: 2.6, mass: 5.5, polar: SQUARE(17), words: 'A floating warehouse, armed like a warship.' },
   galleon: { name: 'galleon', deck: 40.8, wide: 1.8, tall: 2.8, deep: 1.45, draught: 4.4, places: row(12, 15.8, -13), hands: 250, all: 40, prize: 36, weight: 1.6,
     lay: 20, top: 12.6, light: 18.8, heel: 0.55, turn: 9.5, accel: 12, carry: 25, sails: 1.9, tough: 3, mass: 6.5, polar: SQUARE(20), words: 'Slow, high-sided, and built to carry silver.' },
-  fifty: { name: 'man-of-war', deck: 40.8, wide: 1.68, tall: 2.8, deep: 1.45, draught: 4.4, places: row(12, 15.8, -14), hands: 280, all: 50, prize: 42, weight: 2,
-    lay: 17, top: 14.3, light: 17.8, heel: 0.5, turn: 11, accel: 11, carry: 24, sails: 1.8, tough: 3.1, mass: 6.5, polar: SQUARE(17), words: 'Fifty guns on two decks.' },
+  fifty: { name: 'fifty-gun ship', deck: 40.8, wide: 1.68, tall: 2.8, deep: 1.45, draught: 4.4, places: row(12, 15.8, -14), hands: 280, all: 50, prize: 42, weight: 2,
+    lay: 17, top: 14.3, light: 17.8, heel: 0.5, turn: 11, accel: 11, carry: 24, sails: 1.8, tough: 3.1, mass: 6.5, polar: SQUARE(17), words: 'Fifty guns on two decks: the smallest ship with a place in the line of battle.' },
   line: { name: 'ship of the line', deck: 45.5, wide: 1.86, tall: 3.15, deep: 1.52, draught: 4.6, places: row(13, 17.8, -15.8), hands: 480, all: 70, prize: 48, weight: 2.6,
     lay: 19, top: 14.6, light: 20.2, heel: 0.45, turn: 9.5, accel: 13, carry: 27, sails: 2, tough: 3.7, mass: 9, polar: SQUARE(19), words: 'Seventy guns. There is nothing stronger afloat.' },
 };

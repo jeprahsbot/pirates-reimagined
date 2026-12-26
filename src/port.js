@@ -1,6 +1,7 @@
 // The harbours themselves: a jetty, sheds and a flagstaff at each, and round the three towns their houses and a landmark.
 import * as THREE from 'three';
-import { makeFlag } from './flagpole.js';
+import { makeFlag, pacer } from './flagpole.js';
+import { TWEAKS } from './tweaks.js';
 import { height, ink, shore } from './land.js';
 import { painter } from './painter.js';
 import { makeFigure } from './figure.js';
@@ -40,7 +41,7 @@ export function makePort(D) {
   g.position.set(start, 0, z); for (const q of [-6.6, -2.4, 2.4, 6.6]) box(0.5, 0.9, 0.5, len + 2.5, 3.2, q, dark); // bollards
   // the town
   const blocks = [], clear = [], p = kit.p, lie = (a, b, r = 5) => Math.min(...[[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([u, v]) => height(start + a + u, z + b + v)));
-  const block = (a, b, w, d) => { blocks.push([start + a, z + b, w, d]); clear.push([start + a, z + b, Math.max(w, d) * 0.6 + 4]); }; let sails = null, house0 = null, smithy = null; const gov = governor(D.id);
+  const block = (a, b, w, d) => { blocks.push([start + a, z + b, w, d]); clear.push([start + a, z + b, Math.max(w, d) * 0.6 + 4]); }; let sails = null, house0 = null, smithy = null; const turning = pacer(4), /* a mill is heavy, and slow to follow the wind */ gov = governor(D.id);
   /** The governor's own house: whiter, with steps, a lamp each side of the door, and the arms of his king over it. */
   const seat = (a, b, w, d) => { const y = lie(a, b), f = a + w / 2; for (const q of [-1.1, 1.1]) { p.tube(0.13, 0.11, 2.9, f + 1.1, height(start + f + 1.1, z + b + q * 1.3), b + q * 1.3, 0xf2eee2, 7); p.box(0.3, 0.4, 0.3, f + 0.25, y + 2.5, b + q, 0xffd978); } p.box(1.7, 0.2, 3.6, f + 0.8, y + 3, b, 0xf2eee2); p.box(1.85, 0.1, 3.75, f + 0.8, y + 3.14, b, 0xd8ccb4); const o = makeArms(D.ensign ?? D.born); o.position.set(f + 0.06, y + 4.35, b); o.rotation.y = Math.PI / 2; g.add(o); house0 = { x: start + f + 1.9, z: z + b }; };
   const level = (a, b) => { const l = [[0, 0], [5, 0], [5, 5], [5, -5], [9, 0], [0, 5], [0, -5], [-5, 0]].map(([u, v]) => height(start + a + u, z + b + v)); return Math.max(...l) - Math.min(...l) < 1.3; }; // no hill through the walls
@@ -62,5 +63,5 @@ export function makePort(D) {
   g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   const panes = kit.panes.filter((_, i) => i % 5 !== 3), lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.88, 1.08).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3.4, 1.9, 0.62), fog: false }), Math.max(1, panes.length)); panes.forEach(([a, y, b], i) => lights.setMatrixAt(i, new THREE.Matrix4().makeTranslation(a, y, b))); lights.count = panes.length; lights.visible = false; lights.frustumCulled = false; g.add(lights); // candles in the windows, after dark
   return { group: g, lights, panes: panes.map(([a, y, b]) => [start + a + 0.2, y, z + b]), arm, flags, fly: (id, quick) => { for (const f of flags) f.fly(id, quick); }, def: D, blocks, rooms: kit.rooms.map(([a, b, w, d]) => [start + a, z + b, w, d]), clear, house: house0, armoury: smithy, gov, layout: L, side: S, yard: { at: [start - 9, z - 5.3 * S], box: [start - 9, z - 10.2 * S, 11, 8.6] }, store: { at: [start - 13, z + 3 * S], box: [start - 13, z + 8.1 * S, 9, 8.8] }, fort: D.kind === 'fort' || L.fort ? (([a, b]) => ({ x: start + a, z: z + b, y: lie(a, b, 7) }))(L.fort ?? L.mark) : null, x: start + len + 22, z, start, berth: { x: start + len + 7.2, z }, solid: [[start, start + len, z - 2.5, z + 2.5], [start + len - 3, start + len + 3, z - 7.5, z + 7.5], ...(L.finger ? [[start + fx - 1.1, start + fx + 1.1, z + Math.min(0, fz * 1.67), z + Math.max(0, fz * 1.67)]] : [])], bollards: [-6.6, -2.4, 2.4, 6.6].map((q) => [start + len + 2.5, 3.6, z + q]),
-    update(time, from, kn) { for (const f of flags) f.update(time, (90 - from + 180) * Math.PI / 180, kn); if (sails) sails.rotation.x = time * (0.15 + kn * 0.035); } };
+    update(time, from, kn) { for (const f of flags) f.update(time, (90 - from + 180) * Math.PI / 180, kn); if (sails) sails.rotation.x = turning(time, TWEAKS.flags.mill[0] + kn * TWEAKS.flags.mill[1]); } };
 }

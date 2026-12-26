@@ -19,17 +19,19 @@ export const garrison = (n) => (n < 58 ? 'thin' : n < 80 ? 'fair' : 'strong');
 /** x, z: where it stands; y: the ground under it. */
 export function newFort(id, day, x, z, y = 4) { const s = strength(id, day); return { fort: true, heavy: FORT.heavy, id, x, z, y, x0: x, z0: z, heading: 0, speed: 0, walls: 100, guns: s.guns, full: s.guns, men: s.men, men0: s.men, chest: s.chest, load: 0.4, half: 1, awake: false, fallen: false, hits: 0 }; }
 const bell = (r) => (r() + r() + r() - 1.5) * 1.15, roll = (r, [a, b]) => a + r() * (b - a);
+/** A ship with no lights at night is hard to make out, but for the flash of her own guns. env.hidden: { far, stray }, or nothing by day and for ships with their lanterns lit. */
+const unseen = (s, env) => (env.hidden && !(s.flare > 0) ? env.hidden : null);
 /** One step. ships: those it may fire on. Returns the shells it fires. */
 export function stepFort(F, ships, dt, env) {
   if (F.fallen || !F.awake || F.guns < 1 || F.men < 1) return []; F.load = Math.min(1, F.load + dt / FORT.reload * (env.ease?.load ?? 1) * (0.6 + 0.4 * F.men / F.men0)); if (F.load < 1) return [];
-  const t = ships.filter((s) => s && !s.gone && !s.struck).map((s) => ({ s, d: Math.hypot(s.x - F.x, s.z - F.z) })).filter((q) => q.d < FORT.range).sort((a, b) => a.d - b.d)[0]; if (!t) return [];
-  F.load = 0; const { s } = t, v = SHOT.round.speed, T = t.d / v, run = Math.max(0, s.speed) * 0.5144 * 3 * (T + 0.2), a = s.heading * Math.PI / 180, dx = s.x + Math.sin(a) * run - F.x, dz = s.z - Math.cos(a) * run - F.z, far = Math.hypot(dx, dz), to = Math.atan2(dx, -dz) * 180 / Math.PI, y = F.y + 9.5, wide = FORT.wide * (env.ease?.wide ?? 1), n = Math.max(1, Math.round(F.guns / 2)), time = far / v;
+  const t = ships.filter((s) => s && !s.gone && !s.struck).map((s) => ({ s, d: Math.hypot(s.x - F.x, s.z - F.z) })).filter((q) => q.d < FORT.range * (unseen(q.s, env)?.far ?? 1)).sort((a, b) => a.d - b.d)[0]; if (!t) return [];
+  F.load = 0; const { s } = t, v = SHOT.round.speed, T = t.d / v, run = Math.max(0, s.speed) * 0.5144 * 3 * (T + 0.2), a = s.heading * Math.PI / 180, dx = s.x + Math.sin(a) * run - F.x, dz = s.z - Math.cos(a) * run - F.z, far = Math.hypot(dx, dz), to = Math.atan2(dx, -dz) * 180 / Math.PI, y = F.y + 9.5, wide = FORT.wide * (env.ease?.wide ?? 1) * (s.mind?.fast ? TWEAKS.forts.found : 1) * (unseen(s, env)?.stray ?? 1), n = Math.max(1, Math.round(F.guns / 2)), time = far / v;
   return Array.from({ length: n }, (_, i) => { const d = (to + bell(env.rng) * wide) * Math.PI / 180, q = (i - n / 2) * 0.9, up = (GUNS.gravity * time * time / 2 + 1.6 - y) / time + bell(env.rng) * wide * 0.012 * v; return { shot: 'round', side: 1, gun: i, wait: 0.01 + i * 0.16, age: 0, x: F.x + Math.sin(d) * 11 + Math.cos(d) * q, z: F.z - Math.cos(d) * 11 + Math.sin(d) * q, y, x0: F.x, z0: F.z, from: F, vx: Math.sin(d) * v, vz: -Math.cos(d) * v, vy: up }; });
 }
 /** Shot in the air that has reached the fort. Call before stepShells. */
 export function strikeFort(F, shells, env) {
-  const out = []; if (F.fallen) return out; for (const b of shells) { if (b.done || b.wait > 0 || b.from === F || Math.hypot(b.x - F.x, b.z - F.z) > FORT.r || b.y > F.y + FORT.high || b.y < F.y - 4) continue; b.done = true; const K = b.shot === 'round' ? 1 : b.shot === 'grape' ? 0.08 : 0.2, w = typeOf(b.from).weight ?? 1, H = FORT.hit;
-    F.walls = clamp(F.walls - roll(env.rng, H.wall) * K * w, 0, 100); if (F.guns > 0 && env.rng() < H.gun * K * w) F.guns--; F.men = Math.max(0, F.men - roll(env.rng, H.men) * (b.shot === 'grape' ? 1.4 : K)); F.hits++; F.awake = true; out.push({ type: 'fort', b }); } return out;
+  const out = []; if (F.fallen) return out; for (const b of shells) { if (b.done || b.wait > 0 || b.from === F || Math.hypot(b.x - F.x, b.z - F.z) > FORT.r || b.y > F.y + FORT.high || b.y < F.y - 4) continue; b.done = true; const K = b.shot === 'round' ? 1 : b.shot === 'grape' || b.shot === 'scrap' ? 0.08 : 0.2, w = typeOf(b.from).weight ?? 1, H = FORT.hit;
+    F.walls = clamp(F.walls - roll(env.rng, H.wall) * K * w, 0, 100); if (F.guns > 0 && env.rng() < H.gun * K * w) F.guns--; F.men = Math.max(0, F.men - roll(env.rng, H.men) * (b.shot === 'grape' ? 1.4 : b.shot === 'scrap' ? 0.7 : K)); F.hits++; F.awake = true; out.push({ type: 'fort', b }); } return out;
 }
 /** Too few left inside to hold it. They open the gate to the first boat. */
 export const deserted = (F) => F.men <= TWEAKS.forts.few;

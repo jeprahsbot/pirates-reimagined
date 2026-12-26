@@ -47,7 +47,10 @@ export const TWEAKS = {
     hold: 20,         // and for how many seconds
     show: 160,        // from this lead on, the line on the screen counts it
     edge: 60,         // this near the edge of the board counts as the open sea
+    talk: 240,        // seconds of forgetting to a day at sea: how fast the ships in other ports stop talking about your last prize
     room: 800,        // a meeting starts at least this far from every edge: 40 boat lengths
+    // Running from a hunter met on the chart. even: chance in a hundred with two ships alike; pace: added for being as fast again; point: for each degree closer to the wind you can lie; dark: at night
+    odds: { even: 50, pace: 150, point: 1.5, dark: 15, least: 10, most: 90, wind: 14 },
   },
   // The sea: waves that build and die, and flat water behind the land
   seas: {
@@ -162,13 +165,31 @@ export const TWEAKS = {
     ends: 1.15,       // harm to the hull through the thin planking of stern or bow
     called: 1.7,      // breadths of deck a ball must cross before the lookout calls it a rake
   },
+  // Flags and windmills
+  flags: {
+    calm: 2, wind: 0.14, // how fast a flag ripples: this, and this much more for each knot of wind. About 6 is one flap a second
+    mill: [0.1, 0.03],   // how fast a windmill turns, the same way. About 0.6 is six turns a minute
+  },
+  // Letters. They wait for you in port; deadlines in them start on the day you get them
+  letters: { packet: 0.04 }, // the chance, each day at sea, that a packet boat finds you and brings what is waiting
+  // Scrap shot: nails, bolts and broken iron. A poor mixture of grape and chain that never runs out, and good for nothing beyond a few boat lengths
+  scrap: { range: 60, speed: 110, hull: [0, 0.4], rig: [1.5, 3.5], crew: [2, 4], aloft: 0.35, lift: 0.2, strain: 0.3 }, // metres it carries (grape 120, chain 200), how fast it flies, and the least and most harm from each gun (grape 4 to 8 of the crew, chain 5 to 9 of the rig)
   // The telescope, when you point it at a place and not at a ship
   glass: {
     across: 90,       // metres of shore you see from side to side; smaller brings it nearer
+    mouse: 0.002,     // how far it turns with the mouse
+    edge: 0.12,       // this part of the window at each side keeps it turning, since the mouse can go no further
+    sweep: 55,        // degrees a second it turns there, or with the arrow keys
   },
   // Fighting forts
   forts: {
     off: 240,         // metres off that your ships like to lie when you send them against one
+    lie: [170, 320],  // between these distances they take in sail and lie still, broadside to it, to fire
+    reach: 0.9,       // how much of their full range your gunners will use against a fort. Against a ship it is about two thirds
+    pace: 0.55,       // how fast they load and lay while lying still, where 1 is as fast as in a sea fight
+    found: 0.5,       // how much less the fort's shot strays at one of them lying still, once it has her range: 1 is no less
+    swing: 3,         // degrees a second that a ship lying so can be hauled round by her cable
+    baulked: 12,      // seconds with loaded guns and a friend in the way before she shifts her berth
     aid: 1500,        // metres within which a warship will come to help, or to help you
     wait: 12,         // seconds before the first of them stirs
     few: 6,           // with no more men than this left inside, a fort gives up as soon as your boats land
@@ -195,6 +216,7 @@ export const TWEAKS = {
     soon: 20,         // days for which the first is remembered
     name: 6,          // good name it costs instead, if you have not got the silver
     ram: 12,          // a bump that does more harm than this is no accident
+    theirs: 240,      // seconds for which a ship that has fired at you may be fired on, with no questions asked
     hoist: 5,         // seconds the black flag takes to go up
     betray: 2,        // how many times the usual good name it costs to turn on a friend
   },
@@ -215,23 +237,26 @@ export const TWEAKS = {
     unlit: 0.25,      // and with your lanterns out
     eye: 0.5,         // how far off you can make them out, in the same way
     hull: 420,        // metres beyond which you see only a ship's lanterns at night
-    fort: 0.7, dim: 0.45, stray: 1.7, // how near you must be before a hostile fort wakes, lit and unlit; how much wider its shot goes
+    fort: 0.7, dim: 0.45, stray: 1.7, // how near you must be before a hostile fort wakes, lit and unlit; how much wider its shot goes at night
+    hidden: { far: 0.55, stray: 2.8 }, // with your lanterns out: the part of its range at which the fort can still make you out to fire on, and how much wider its shot goes
+    flash: 6,         // seconds for which the flash of her own guns shows where a ship is
     hail: { fort: 250, ship: 190, wait: 20 }, // metres at which a fort or a man-of-war challenges a ship with no lights, and seconds to answer
     calm: 0.6,        // how often the wind dies to almost nothing at dusk near land, as a part of one
     breeze: [6, 9],   // knots of the breeze off the shore, until morning
     tavern: 5,        // more men at each table in a tavern at night
   },
   harbour: {
-    big: [7, 9],      // sail in a great port on any day, those coming and going counted in
+    big: [8, 10],     // sail in a great port on any day, those coming and going counted in
     most: 12,         // with a treasure fleet or a famous captain in port as well, the ordinary ships make room until there are no more than this
-    mid: [4, 6],      // in a middling port, and in a pirate haven
+    mid: [6, 8],      // in a middling port, and in a pirate haven
     middling: ['statia', 'stjohns', 'english', 'speights', 'tortuga', 'petitgoave', 'leogane', 'trinidad', 'matanzas', 'marta', 'cabello', 'cumana', 'portdepaix'],
-    small: [2, 4],    // in a small town
-    moving: { big: [2, 3], mid: [1, 2], small: [0, 1] }, // how many of them are coming and going; the rest lie at anchor
+    small: [4, 5],    // in a small town
+    moving: { big: [4, 5], mid: [3, 4], small: [2, 3] }, // how many of them are coming and going; the rest lie at anchor
     rows: { off: 115, gap: 96, lane: 74, deep: 5, wide: 5 }, // metres: from the jetty to the first row, between ships, half the width of the open way in; then how many rows, and how many ships on each side of the way
     lies: [500, 3000], // seconds one of them lies there before she sails
     light: 0.65,      // how many of those at anchor have landed their cargo already, as a part of one
     watch: 'privateer', // the kind of guard ship a middling port has (traffic.js); a great port has a frigate or a privateer brigantine
+    great: { ports: ['havana', 'portroyal'], stay: 20, turns: 3 }, // the great naval ports: for one spell of this many days in every so many, the guard ship there is a fifty-gun ship
     guard: 10,        // seconds before the guard ship moves, when you attack or board somebody there
     shut: 25,         // days a nation's port stays closed to you after you attack or board a ship under its windows
     haven: { shut: 12 }, // the same for a pirate haven, when you rob a ship in its own harbour. What the captains think of it is `guest`, under careers

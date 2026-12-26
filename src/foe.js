@@ -48,10 +48,21 @@ const SPARE = 35, badly = (s) => s.hull < 34 || s.crew < few(s, 34) || s.rig.mas
 
 /** The edge of the board holds a ship in, but leaves her way on so that she can always steer clear of it. */
 export function bounds(s, E) { const off = Math.abs(s.x) > E || Math.abs(s.z) > E; s.x = clamp(s.x, -E, E); s.z = clamp(s.z, -E, E); return off; }
+/** Lying still under a fort with a spring on her cable: her hands haul her round until her guns bear. */
+function lieTo(s, from, dt) { const e = wrap180(s.mind.want - s.heading), k = Math.min(1, dt / 2); s.heading = wrap360(s.heading + clamp(e, -TWEAKS.forts.swing * dt, TWEAKS.forts.swing * dt)); s.speed -= s.speed * k; s.heel -= s.heel * k; s.turn = 0; s.leeway = 0; s.angle = wrap180(from - s.heading); }
+const roomy = (f, world, r, deep) => Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every((a) => -world.shore(f.x + Math.sin(a) * r, f.z + Math.cos(a) * r) * GROUND.slope > draughtOf(f) + deep);
+/** Is she to lie still and fire on the fort t? She does so at a fair distance, in deep water, clear of the others, until she is called off, driven off, or has a friend in her way. */
+function berthed(f, t, d, world, env, dt) {
+  const m = f.mind, near = TWEAKS.forts.lie[0], far = Math.min(TWEAKS.forts.lie[1], carry(f, 'round', t) * TWEAKS.forts.reach - 35); m.restive = Math.max(0, (m.restive ?? 0) - dt); const up = () => { if (m.spring) { m.spring = m.fast = false; m.next = 0; } return false; };
+  if (!t.fort || m.plan !== 'fight' || f.off || f.ground || f.repair) return up();
+  if (!m.spring) { if (m.restive || d < near || d > far || !roomy(f, world, 40, 1.5) || (m.near ?? []).some((q) => Math.hypot(q.x - f.x, q.z - f.z) < roomFor(f, q) + 15)) return false; m.spring = true; m.baulked = 0; }
+  if (d < near - 40 || d > far + 30) return up(); /* no farther off than her guns are laid for */ const to = bearing(f, t); if (!m.fast) m.want = wrap360(to + (wrap180(f.heading - to) < 0 ? -90 : 90)); if (Math.abs(f.speed) < 1.2) m.fast = true;
+  const g = wrap180(m.want - to) < 0 ? f.guns.stbd : f.guns.port; m.baulked = g.load >= 1 && env.foul?.(f, t) ? m.baulked + dt : 0; if (m.baulked > TWEAKS.forts.baulked) { m.restive = 25; return up(); } return true;
+}
 /** One step of a ship under orders: the same for whoever commands her. world: from, wind(x, z), shore, tide, limit, port. */
 export function stepShip(s, orders, world, env, dt) {
   const w = world.wind(s.x, s.z), out = stepRig(s, orders, world.from, w, dt, env);
-  if (s.off || s.ground) s.angle = wrap180(world.from - s.heading); else sail(s, orders, world.from, w, dt);
+  if (s.off || s.ground) s.angle = wrap180(world.from - s.heading); else if (s.mind?.fast) lieTo(s, world.from, dt); else sail(s, orders, world.from, w, dt);
   out.push(...stepGround(s, orders, world.shore, world.tide, w, dt, env));
   if (!s.off && !s.ground && world.port && fend(s, world.port)) s.speed *= 1 - Math.min(1, dt * 4);
   shove(s, dt); bounds(s, world.edge);
@@ -112,20 +123,24 @@ export function command(f, t, world, env, dt) {
   if (m.calm && !m.escort && !m.trader && (!m.way || (m.roam -= dt) < 0 || Math.hypot(m.way.x - f.x, m.way.z - f.z) < 110)) { m.way = meetingPlace(f, world.shore, world.from, world.limit, env.rng, 700); m.roam = 120; } // about her own business
   // helm: a crisis first, then the best heading she can find
   if (f.ground) { f.ground.work = true; f.ground.hands ??= 5; o.helm = 0; }
+  else if (berthed(f, t, d, world, env, dt)) { o.sail = 0; o.helm = helmFor(f, m.want); m.fall = m.tack = m.wear = 0; }
   else if (!f.off) {
-    const L = typeOf(f).lay, idle = m.trader && m.calm; if (Math.abs(f.angle) < 44 + L && f.speed < 1.8 && !m.fall) m.fall = Math.sign(f.angle) || 1; else if (m.fall && f.speed > (m.trader && m.calm ? 2.5 : 3.6) && Math.abs(f.angle) > 58 + L) m.fall = 0;
+    m.missed = Math.max(0, (m.missed ?? 0) - dt); const L = typeOf(f).lay, idle = m.trader && m.calm; if (Math.abs(f.angle) < 44 + L && f.speed < 1.8 && !m.fall) { m.fall = Math.sign(f.angle) || 1; m.fell = 0; if (!m.calm && wrap180(world.from - m.want) * f.angle < 0) m.missed = 60; /* she would not go about */ } else if (m.fall && ((m.fell = (m.fell ?? 0) + dt) > 12 || f.speed > (m.trader && m.calm ? 2.5 : 3.6)) && Math.abs(f.angle) > 58 + L) m.fall = 0; /* in a light wind she may never reach that speed */
     if (m.fall && Math.abs(f.angle) > 25) m.fall = Math.sign(f.angle); // never try to fall off through the wind
     if (m.wear && f.angle * m.wear > 0 && Math.abs(f.angle) < 135) { m.wear = 0; m.hold = 60; } if (m.hold > 0) m.hold -= dt; // having come round, she stands on for a while
     if (m.wear) { m.fall = m.tack = 0; m.want = wrap360(world.from - (f.angle * m.wear > 0 || Math.abs(f.angle) > 140 ? m.wear * 115 : 180)); } // wearing round: her stern goes through the wind instead of her bow
     else if (m.fall) { m.want = wrap360(world.from - m.fall * (78 + L)); m.tack = 0; } // caught in irons: fall off on one side, and gather way before trying anything else
     else if (m.tack && (m.about += dt) < 9 + L * 0.5 && f.speed > 0.8 && !(f.angle * m.tack > 48 + L)) { /* half way through a tack: see it out */ }
     else if ((m.next -= dt) <= 0) {
-      m.tack = 0;
+      m.tack = 0; if (!m.calm && f.speed < 2.5 && wrap180(world.from - m.want) * f.angle < 0 && Math.abs(wrap180(world.from - m.want)) + Math.abs(f.angle) < 180) m.missed = 60; /* too slow by now to go through with it */
       m.next = ease.think; let top = -1e9, best = m.want; const plan = m.plan;
       const close = L ? [world.from + 52 + L, world.from - 52 - L] : []; if (m.escort) { close.push(t.heading); if (m.way) close.push(bearing(f, m.way)); } // following: your own course, and straight for her station
       // a square-rigger's own best courses to windward, between the points of the compass
       for (let k = -1; k < 24 + close.length; k++) { const h = k < 0 ? m.want : k > 23 ? wrap360(close[k - 24]) : k * 15, off = Math.abs(wrap180(world.from - h)); const twa = wrap180(world.from - h); if (!idle && f.speed < (m.escort ? 3.2 : m.trader ? 1.9 : w > 25 ? 4 : 2.5) && twa * f.angle < 0 && Math.abs(twa) + Math.abs(f.angle) < 180) continue; // too slow to tack
         if (off < 50 + L || off > (m.escort ? 178 : w > 13 ? 155 : 168)) continue; const v = judge(f, t, h, world, w, plan, ease.wits) + (idle && twa * f.angle < 0 ? (m.hold > 0 ? -12 : -2.5) : 0) + (k < 0 ? (m.calm && !m.escort && !m.wary && d < 220 ? 5 : 1.2) : 0) - Math.abs(wrap180(h - f.heading)) * 0.004; if (v > top) { top = v; best = h; } }
+      if (!m.calm && !m.escort && (d > 330 || t.fort) && f.speed < 5 && wrap180(world.from - best) * f.angle < 0 && Math.abs(wrap180(best - f.heading)) > 140 && roomy(f, world, 110, 0.7)) m.wear = Math.sign(wrap180(world.from - best)); /* nearly astern of her: choose one way round and keep to it */
+      if (m.missed && !m.calm && (d > 330 || t.fort) && wrap180(world.from - best) * f.angle < 0 && Math.abs(wrap180(world.from - best)) + Math.abs(f.angle) < 180 && roomy(f, world, 110, 0.7)) { m.wear = Math.sign(wrap180(world.from - best)); m.missed = 0; } /* so she wears round instead */
+      if (m.plan === 'fight' && !m.calm && !m.wear && (d > 330 || t.fort) && f.speed < (w > 25 ? 4 : 2.5)) { const to = bearing(f, t), side = wrap180(world.from - to); if (Math.abs(wrap180(best - to)) > 90 && side * f.angle < 0 && roomy(f, world, 110, 0.7)) m.wear = Math.sign(side); } /* standing away from her mark, and too slow to go about */
       m.want = best; if (m.escort || (m.trader && m.calm)) { const twa = wrap180(world.from - best); if (twa * f.angle < 0 && Math.abs(twa) + Math.abs(f.angle) < 180) { if (idle && (L > 5 || f.speed < 3.6)) m.wear = Math.sign(twa); else { m.tack = Math.sign(twa); m.about = 0; } } }
     }
     if (f.ev && !f.ev.lost) { m.late += dt; o.helm = m.late > FOE.react[env.crew] ? -f.ev.side : 0; } else { m.late = 0; o.helm = helmFor(f, m.want); }
@@ -143,7 +158,7 @@ export function command(f, t, world, env, dt) {
   if (q) for (const side of [-1, 1]) {
     const g = side < 0 ? f.guns.port : f.guns.stbd, k = SHOT[g.shot], v = sight(f, side, q); if (m.mate && q.hull < SPARE && g.shot === 'round') { chooseShot(f, side, pickShot(f, q, far, env.rng, m.plan)); continue; }
     if (g.load >= 1 && g.shot !== 'round' && far > carry(f, g.shot, q) && !(m.mate && q.hull < SPARE)) { if ((m.idle += dt) > 5) { m.idle = 0; chooseShot(f, side, 'round'); } continue; }
-    if (g.load < 1 || f.guns.run < 1 || Math.abs(v.off) > 9 || v.dist > carry(f, g.shot, q) * (g.shot === 'round' ? 0.675 : 0.85) || awash(f, side) || env.foul?.(f, q)) continue;
+    if (g.load < 1 || f.guns.run < 1 || Math.abs(v.off) > 9 || v.dist > carry(f, g.shot, q) * (g.shot === 'round' ? (q.fort ? TWEAKS.forts.reach : 0.675) : 0.85) || awash(f, side) || env.foul?.(f, q)) continue;
     m.idle = 0; m.aim += dt; if (m.aim < FOE.lay[env.crew] * ease.lay) break;
     const shot = fire(f, side, q, env); if (shot.ok) { m.aim = 0; shells.push(...shot.shells); chooseShot(f, side, pickShot(f, q, far, env.rng, m.plan)); }
     break;
@@ -156,5 +171,5 @@ export function provoke(f) { if (!f.mind?.calm) return false; f.mind.calm = fals
 export function stepFoe(f, t, world, env, dt) {
   if (f.mind) t = lastSeen(f, t, TWEAKS.escape.lead, env.rng, dt);
   const m = f.mind; if (world.ships) m.near = world.ships.filter((q) => q !== f && q !== t && !q.gone && Math.abs(q.x - f.x) < TWEAKS.steering.look + 60 && Math.abs(q.z - f.z) < TWEAKS.steering.look + 60); f.pace = m.escort ? m.pace ?? 1 : m.mate ? 1 : m.trader ? (m.calm ? 0.8 : 1) : m.calm ? JOG : env.ease?.pace ?? 1; if (m.calm && !m.escort) m.wary = t.guns?.run > 0.3 && !t.moored && !t.gone && Math.hypot(t.x - f.x, t.z - f.z) < WARY.near ? WARY.secs : Math.max(0, (m.wary ?? 0) - dt);
-  const c = command(f, t, world, env, dt), e = stepShip(f, f.mind.orders, world, env, dt); stepGuns(f, dt, env); const h = stepHull(f, t.gone || t.struck || f.mind.escort ? 1e9 : Math.hypot(t.x - f.x, t.z - f.z), env, dt).filter((v) => v.type !== 'say'); return { events: [...c.out, ...e, ...h], shells: c.shells };
+  const c = command(f, t, world, env, dt), e = stepShip(f, f.mind.orders, world, env, dt); stepGuns(f, m?.fast ? dt * TWEAKS.forts.pace : dt, env); const h = stepHull(f, t.gone || t.struck || f.mind.escort ? 1e9 : Math.hypot(t.x - f.x, t.z - f.z), env, dt).filter((v) => v.type !== 'say'); return { events: [...c.out, ...e, ...h], shells: c.shells };
 }

@@ -10,6 +10,7 @@ export const SHOT = {
   round: { name: 'Round', range: 400, speed: 160, hull: [3, 6], rig: [0, 2], crew: [0, 2], aloft: 0.2, lift: 0, strain: 0.25 },
   chain: { name: 'Chain', range: 200, speed: 120, hull: [0, 1], rig: [5, 9], crew: [0, 1], aloft: 0.75, lift: 7, strain: 1 },
   grape: { name: 'Grape', range: 120, speed: 140, hull: [0, 0], rig: [0, 1], crew: [4, 8], aloft: 0.05, lift: 0.8, strain: 0 },
+  scrap: { name: 'Scrap', ...TWEAKS.scrap },
 };
 export const GUNS = { reload: 15, gravity: 20, train: 12, awash: 20, spread: [2.4, 1.5, 0.9], lay: [0.10, 0.06, 0.03] };
 const rad = Math.PI / 180;
@@ -29,6 +30,7 @@ const tear = (s, was) => { for (const [mark, k, v] of TEARS) if (was >= mark && 
 export function stepGuns(s, dt, env) {
   s.guns.run = clamp(s.guns.run + (s.guns.out ? 1 : -1) * dt * HEAVY.pace[env.crew] * spirit(s) / 2, 0, 1);
   const hands = s.ground?.work || s.repair || s.plug ? 0.5 : 1;       // hands at other work load slowly
+  if (s.flare > 0) s.flare -= dt;
   for (const g of [s.guns.port, s.guns.stbd]) g.load = Math.min(1, g.load + dt * HEAVY.pace[env.crew] * spirit(s) * hands * gunners(s) * (env.ease?.load ?? 1) * (s.fit?.guns ? YARD.load : 1) / GUNS.reload);
 }
 /** How far her shot carries, in metres. Better guns carry further, but a fort stands high and gets no less warning. */
@@ -59,7 +61,7 @@ export function fire(s, side, t, env) {
   if (s.guns.run < 1) return { ok: false, why: s.guns.out ? 'Still running out!' : 'Run out the guns first.' };
   if (g.load < 1) return { ok: false, why: 'Still loading!' }; if (awash(s, side)) return { ok: false, why: 'Lee ports are under water! Ease her upright first.' };
   const kind = SHOT[g.shot], look = t && sight(s, side, t), aim = look?.bears ? clamp(look.off, -GUNS.train, GUNS.train) : 0, dist = look?.bears ? look.dist : carry(s, g.shot, t) * 0.7;
-  g.load = 0; const shot = g.shot, dry = spend(s, side, shot) ? shot : null; if (dry) g.shot = 'round'; // that was the last of it
+  g.load = 0; s.flare = TWEAKS.hours.flash; const shot = g.shot, dry = spend(s, side, shot) ? shot : null; if (dry) g.shot = 'round'; // that was the last of it
   const wide = GUNS.spread[env.crew] * (env.ease?.wide ?? 1) * (s.fit?.guns ? YARD.wide : 1) * (1 + clamp(Math.abs(t?.speed ?? 0) / 7, 0, 1.3)); // a ship under way is a harder mark
   const bear = laid(s, side, t, look, aim);
   const h = s.heading * rad, T0 = typeOf(s), out = 0.35 + 3.25 * T0.wide, shells = T0.places.slice(0, s.battery ?? 5).map((z, i) => {
@@ -86,7 +88,7 @@ export function stepShells(shells, target, dt, env) {
         if (hullHit && env.spare?.(t)) { b.done = true; out.push({ type: 'spared', b, t }); continue; } /* a friend: no harm done */
         if (hullHit || (high && !env.spare?.(t) && !b.tried && (b.tried = true) && env.rng() < SHOT[b.shot].aloft)) {
           const v = Math.hypot(b.vx, b.vz) || 1, In = hullHit ? strike(lx, lz, (b.vx * Math.cos(h) + b.vz * Math.sin(h)) / v, (-b.vx * Math.sin(h) + b.vz * Math.cos(h)) / v, 3.3 * Q.wide, 9.4 * L) : null, rake = In?.end && In.deck >= TWEAKS.rake.called ? In.end : null, K = SHOT[b.shot], far = clamp(1.25 - Math.hypot(b.x - b.x0, b.z - b.z0) / carry(b.from, b.shot, t) / 1.6, 0.25, 1) * (b.from.heavy ?? typeOf(b.from).weight ?? 1);
-          const m = In ? In.bite * (1 + (In.deck - 1) * (b.shot === 'grape' ? TWEAKS.rake.grape : TWEAKS.rake.crew)) : 1, r = env.rng, was = t.rigging;
+          const m = In ? In.bite * (1 + (In.deck - 1) * (b.shot === 'grape' || b.shot === 'scrap' ? TWEAKS.rake.grape : TWEAKS.rake.crew)) : 1, r = env.rng, was = t.rigging;
           t.hull -= roll(r, K.hull) * (hullHit ? 1 : 0) * far * (In?.bite ?? 1) * (In?.end ? TWEAKS.rake.ends : 1) * (t.moored?.beach ? 0.6 : 1) / Q.tough; t.crew -= roll(r, K.crew) * (hullHit ? m : 0.4) * far * Math.max(1, t.crew / 100) ** 0.8 * (t.hired?.surgeon ? 0.7 : 1); t.rigging -= roll(r, K.rig) * (hullHit ? 0.35 : 1) * far / Q.tough;
           for (const k of ['hull', 'crew', 'rigging']) t[k] = clamp(t[k], 0, k === 'crew' ? 900 : 100);
           if (t.rig) { tear(t, was); t.morale = clamp(t.morale - (rake ? 0.8 : 0.4), 0, 100); }

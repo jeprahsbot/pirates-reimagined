@@ -46,7 +46,7 @@ export const KINDS = {
   heavy: { word: 'A heavy frigate', type: 'heavy', crew: [190, 235], guns: 11, trim: 0.96, hold: HOLD.war, base: 2250, chest: [120, 260], nerve: 0.2, bold: true, navy: true },
   frigate: { word: 'A light frigate', type: 'frigate', crew: [150, 190], guns: 10, trim: 0.95, hold: HOLD.war, base: 1700, chest: [80, 180], nerve: 0.25, bold: true, navy: true },
   halfgalley: { word: 'A Spanish half-galley', type: 'halfgalley', crew: [84, 104], guns: 2, trim: 0.95, hold: HOLD.sloop, base: 420, chest: [30, 80], nerve: 0.4, bold: true, navy: true },
-  fifty: { word: 'A man-of-war of fifty guns', type: 'fifty', crew: [220, 270], guns: 12, trim: 0.95, hold: HOLD.war, base: 2700, chest: [150, 300], nerve: 0.15, bold: true, navy: true },
+  fifty: { word: 'A fifty-gun ship, on two decks', type: 'fifty', crew: [220, 270], guns: 12, trim: 0.95, hold: HOLD.war, base: 2700, chest: [150, 300], nerve: 0.15, bold: true, navy: true },
   line: { word: 'A ship of the line', type: 'line', crew: [380, 460], guns: 13, trim: 0.95, hold: HOLD.war, base: 3600, chest: [250, 450], nerve: 0.1, bold: true, navy: true },
 };
 /** most: some of the kind carry more guns than others, up to this many a side. */
@@ -95,7 +95,7 @@ export const stepAlarm = (A, dt) => { A.level = Math.max(0, A.level - TRAFFIC.al
 export const spread = (A, what) => { A.level = Math.min(100, A.level + TRAFFIC.alarm[what]); };
 export const shy = (A) => A.level > TRAFFIC.alarm.shy;
 /** How near you may come before a trader takes fright. By night she makes out a flag from no farther than she makes out a ship. */
-const fear = (s, you, A) => dread(you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen, night.seen);
+const fear = (s, you, A) => you.pals?.includes(nationOf(s)) || (s.anchored && !you.open && you.quiet?.includes(nationOf(s))) ? 0 : /* her nation counts you a friend, or she lies in harbour and they have no quarrel with you */ dread(you.open ? 'black' : you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen, night.seen);
 const threatened = (you) => you.guns?.run >= 1 && !you.gone && !you.struck;
 /** One step of a trader. you: your ship; ports: { id: { berth } }; A: { level }. Events as stepFoe, and { type: 'shy' } when she sees you and runs. */
 /** A longer sea takes longer to cross. */
@@ -140,7 +140,7 @@ export const CROWD = { rich: [0.4, 2], sleepy: [0.05, 1] }; // how often a new s
 export function bigOf(ships, rng, from, place) {
   const r = rng(), [often, room] = CROWD[place] ?? [0.17, 1], n = ships.filter((s) => GREAT.includes(s.kind)).length; if (r < often && n < room) {
     const f = folkOf(from), k = rng(); if (f === 'parrot') return 'galley';
-    return f === 'telmo' ? (k < 0.2 ? 'galley' : k < 0.29 ? 'armed' : k < 0.47 ? 'galleon' : k < 0.53 ? 'treasure' : k < 0.67 ? 'halfgalley' : k < 0.72 ? 'corsair' : k < 0.86 ? 'frigate' : k < 0.93 ? 'heavy' : k < 0.98 ? 'fifty' : 'line') : k < 0.26 ? 'galley' : k < 0.4 ? 'armed' : k < 0.56 ? 'indiaman' : k < 0.63 ? 'corsair' : k < 0.82 ? 'frigate' : k < 0.91 ? 'heavy' : k < 0.975 ? 'fifty' : 'line';
+    return f === 'telmo' ? (k < 0.2 ? 'galley' : k < 0.29 ? 'armed' : k < 0.47 ? 'galleon' : k < 0.53 ? 'treasure' : k < 0.67 ? 'halfgalley' : k < 0.72 ? 'corsair' : k < 0.82 ? 'frigate' : k < 0.89 ? 'heavy' : k < 0.965 ? 'fifty' : 'line') : k < 0.26 ? 'galley' : k < 0.4 ? 'armed' : k < 0.56 ? 'indiaman' : k < 0.63 ? 'corsair' : k < 0.78 ? 'frigate' : k < 0.865 ? 'heavy' : k < 0.96 ? 'fifty' : 'line';
   }
   const l = n >= room; if (place === 'sleepy') { const k = rng(); return k < 0.36 ? 'merchant' : k < 0.64 ? 'ketch' : k < 0.8 ? 'bark' : k < 0.9 ? 'brig' : k < 0.98 ? 'bermuda' : 'caravel'; } /* the better the sloop, the rarer */
   const q = place === 'rich' ? (r - (r < often ? 0 : often)) / (r < often ? often : 1 - often) : r; return small(q, l);

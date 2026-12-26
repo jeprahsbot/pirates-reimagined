@@ -45,6 +45,9 @@ export function makeEffects() {
         if (b.shot === 'grape') for (let i = 0; i < 9; i++) { // a tight bag of balls that opens as it flies
           const a = i * 2.4 + b.gun, w = (0.35 + b.age * 4.5) * Math.sqrt((i + 0.5) / 9), back = Math.sin(i * 5.1 + b.gun) * (0.5 + b.age * 4); ball(b.x + px * Math.cos(a) * w * big + b.vx / h * back, b.y + Math.sin(a) * w * 0.6 * big, b.z + pz * Math.cos(a) * w * big + b.vz / h * back, 0.5);
         }
+        if (b.shot === 'scrap') for (let i = 0; i < 12; i++) { // nails and broken iron: small, ragged, and all over the place
+          const a = i * 2.4 + b.gun * 1.3, w = (0.4 + b.age * 9) * Math.sqrt((i + 0.5) / 12), back = Math.sin(i * 7.3 + b.gun) * (0.6 + b.age * 7); ball(b.x + px * Math.cos(a) * w * big + b.vx / h * back, b.y + Math.sin(a) * w * 0.6 * big, b.z + pz * Math.cos(a) * w * big + b.vz / h * back, 0.24 + (i % 3) * 0.09);
+        }
         if (b.shot === 'chain') { // two balls whirling round each other on a chain
           const a = b.age * 15 + b.gun * 1.7, half = Math.min(1.7, 0.4 + b.age * 9) * big, ax = axis.set(px * Math.cos(a), Math.sin(a) * 0.55, pz * Math.cos(a)).normalize();
           for (const e of [-1, 1]) ball(b.x + ax.x * half * e, b.y + ax.y * half * e, b.z + ax.z * half * e, 0.95);

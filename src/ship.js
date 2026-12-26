@@ -12,7 +12,8 @@ import { ink } from './land.js';
 import { pirate } from './crew.js';
 import { TYPES } from './types.js';
 import { shown } from './colours.js';
-import { bunting } from './flagpole.js';
+import { bunting, pacer, ripple } from './flagpole.js';
+import { painter } from './painter.js';
 
 const rad = Math.PI / 180;
 const mat = (color, extra) => ink(color, extra);
@@ -204,6 +205,15 @@ function brokenPlanks(size) { // two or three plank ends hanging from the break,
   const g = mergeGeometries(parts); g.computeVertexNormals(); return g;
 }
 const painted = new Map(); // hull colours already made up
+/** Lantern glass: a flame behind it, or not. `flame` is one for all ships, and its brightness follows the dark. */
+export const flame = new THREE.MeshBasicMaterial({ color: 0xe9c86a, fog: false }); const unlit = mat(0xcdbb8a);
+/** An iron-framed lantern on a bracket, its foot at 0, 0, 0. lean: how far aft it hangs; k: how big. */
+function lantern(k, lean) {
+  const p = painter(), g = new THREE.Group(), y = 0.62, six = [0, 1, 2, 3, 4, 5].map((i) => [Math.sin(i * Math.PI / 3), Math.cos(i * Math.PI / 3)]), IRON = 0x23262a, BRASS = 0xb98a34;
+  p.limb([0, -0.5, 0], [0, 0.18, lean * 0.7], 0.045, 0.04, IRON); p.limb([0, 0.18, lean * 0.7], [0, y - 0.1, lean], 0.04, 0.05, IRON); p.tube(0.2, 0.24, 0.08, 0, y - 0.08, lean, BRASS, 6); p.tube(0.27, 0.27, 0.05, 0, y + 0.52, lean, BRASS, 6); p.tube(0.26, 0.07, 0.24, 0, y + 0.57, lean, IRON, 6); p.ball(0.07, 0, y + 0.86, lean, BRASS);
+  for (const [a, b] of six) p.limb([a * 0.21, y, lean + b * 0.21], [a * 0.25, y + 0.52, lean + b * 0.25], 0.018, 0.018, IRON);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.185, 0.52, 6).translate(0, y + 0.26, lean), unlit); glass.userData.passes = true; g.add(p.mesh(), glass); g.scale.setScalar(k); g.userData.glass = glass; g.userData.at = new THREE.Vector3(0, y + 0.26, lean); return g;
+}
 const PLAIN = [0xa55e2d, 0x96532a, 0xd9a441]; // two wood tones and the rail
 /** One ship of one type, all of her: hull, deck, rig, guns and hands. */
 function build(type, paint) {
@@ -221,7 +231,10 @@ function build(type, paint) {
   spritG.add(pole([0, bowY, bowZ], SPRIT, 0.19 * H, 0.12 * H, spar), pole([0, onSprit(j0) + 0.25, j0], JIBBOOM, 0.09 * H, 0.05, spar));
   // stern board windows, rudder, tiller, stem post
   for (const x of W > 1.2 ? [-1.36, -0.82, -0.28, 0.28, 0.82, 1.36] : [-1.15, -0.45, 0.45, 1.15]) { const w = box(0.48 * (W > 1.2 ? 0.9 : W), 0.62 * E, 0.08, x * W, 2.95 * E, END + 0.5 * E, mat(0xe9c86a)); w.rotation.x = 0.43; body.add(w); }
-  if (D.lantern) for (const x of [-1.5, 0, 1.5]) body.add(pole([x, 3.8 * E, END + 0.9 * E], [x, 3.8 * E + 0.9, END + 0.9 * E + 0.2], 0.05, 0.05, iron), box(0.36, 0.5, 0.36, x, 3.8 * E + 1.15, END + 0.9 * E + 0.2, mat(0xe9c86a)));
+  // lanterns: on the stern rail, three on a great ship; and a riding light at the bow, hung there only at anchor
+  const k0 = clamp(0.62 + T.deck / 60, 0.85, 1.45), lamps = (D.lantern || T.deck > 40 ? [0, -1.35 * W, 1.35 * W] : [0]).map((x) => { const l = lantern(x ? k0 * 0.85 : k0, 0.22); l.position.set(x, (x ? 3.55 : 3.72) * E, END + 0.86 * E); body.add(l); return l; }), riding = lantern(k0 * 0.8, 0); riding.position.set(0, bowY + 0.75, -END - 0.1); riding.visible = false; body.add(riding);
+  /** lit: is there a flame in them? anchored: is she at anchor? Gives the places of the lights, the middle one of the stern first. */
+  const light = (lit, anchored) => { riding.visible = lit && anchored; for (const l of [...lamps, riding]) l.userData.glass.material = lit ? flame : unlit; return !lit ? [] : [...lamps, ...(anchored ? [riding] : [])].map((l) => l.userData.glass.parent.localToWorld(l.userData.at.clone())); };
   if (D.lower) for (const x of [-1.2, -0.4, 0.4, 1.2]) { const w = box(0.5 * W, 0.4 * E, 0.08, x * W, 2.3 * E, END + 0.18 * E, mat(0xe9c86a)); w.rotation.x = 0.43; body.add(w); } // the great cabin has two rows of lights
   const rudder = pole([0, 2.0 * H, END + 0.25], [0, -3.0 * T.deep, END - 2.15], 0.36 * W, 0.36 * W, dark); rudder.scale.x = 0.25; body.add(rudder);
   body.add(pole([0, onDeck(END - 0.15) + 0.96, END - 0.15], [0, onDeck(END - 2.65) + 1.1, END - 2.65], 0.07, 0.05, wood), box(0.16, 1.7 * H, 0.3, 0, 1.65 * H, -END - 0.1, dark));
@@ -277,7 +290,7 @@ function build(type, paint) {
     else m.aloft.add(v.sail.mesh);
     return v;
   });
-  const pennant = new Sail(bunting('black'), 12, 2), flyG = new THREE.Group(), high = STANDING[type] ?? 1; // the greater the ship, the greater her flag
+  const waving = pacer(), pennant = new Sail(bunting('black'), 12, 2), flyG = new THREE.Group(), high = STANDING[type] ?? 1; // the greater the ship, the greater her flag
   flyG.position.set(...on(main, main.truck, main.top ? 0.36 : 0)); flyG.add(pennant.mesh); main.topG.add(flyG); flyG.userData.y = flyG.position.y; let struck = 0;
   // what a merchantman carries on deck, lashed down where the guns would be
   const freight = new THREE.Group(); freight.visible = false; body.add(freight);
@@ -360,9 +373,9 @@ function build(type, paint) {
     }
     flyG.rotation.y = -twa * rad; // streams away from the wind
     const sag = clamp(1.4 - windKn / 12, 0, 1.2); { const down = state.struck || state.taken || state.lowered; struck = clamp(struck + (down ? dt : -dt) / 2.2, 0, 1); flyG.position.y = flyG.userData.y - struck * struck * (3 - 2 * struck) * main.truck * 0.72; pennant.mesh.visible = struck < 0.97; } // when she strikes, her flag runs down the mast
-    const f = high * (state.famed ? 1.2 : 1); pennant.shape([0, 0.6 - 2.1 * f, 0], [0, 0.6, 0], [0, (0.5 - 2.1 - 1.6 * sag) * f, 3.5 * f], [0, (0.5 - 2.2 * sag) * f, 3.5 * f], 1, 0, 0, 0.7 * f, time * (0.5 + windKn / 28));
+    const f = high * (state.famed ? 1.2 : 1); pennant.shape([0, 0.6 - 2.1 * f, 0], [0, 0.6, 0], [0, (0.5 - 2.1 - 1.6 * sag) * f, 3.5 * f], [0, (0.5 - 2.2 * sag) * f, 3.5 * f], 1, 0, 0, 0.7 * f, waving(time, ripple(windKn)) / 13); /* a sail shakes at 13 to the second */
   }
-  return { type, G, body, staff: flyG, flagSize: high, onDeck, beam: (z) => halfWidth(tOf(z), onDeck(z) + 0.6), cuts, top: main.truck + 1.1, update, guns, hands, hole, holes, patch, mendSide, repaint, man, solids, steps, aloft: (y) => main.at(y), pose: s, boards, shell, muster, mend, splashes };
+  return { type, G, body, light, staff: flyG, flagSize: high, onDeck, beam: (z) => halfWidth(tOf(z), onDeck(z) + 0.6), cuts, top: main.truck + 1.1, update, guns, hands, hole, holes, patch, mendSide, repaint, man, solids, steps, aloft: (y) => main.at(y), pose: s, boards, shell, muster, mend, splashes };
 }
 const pool = Object.fromEntries(Object.keys(TYPES).map((t) => [t, []])); // ships taken down, ready to be used again
 /** A place on the board where a ship is drawn. It holds whichever type of hull her state asks for, and her crew, her damage and her paint go with the hull. */

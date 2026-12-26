@@ -1,8 +1,16 @@
 // Getting away from a ship that is after you: a clear lead held for a while, or the open sea beyond the edge of the board. No drawing in here.
 import { night } from './hours.js';
 import { TWEAKS } from './tweaks.js';
+import { typeOf } from './types.js';
 export const FLEE = { length: 20, ...TWEAKS.escape }; // length: metres to a boat length
-const rad = Math.PI / 180;
+const rad = Math.PI / 180, O = TWEAKS.escape.odds;
+/** Roughly how fast she goes in an ordinary wind, as she is: damaged, foul or deep laden. rig: how whole her rig is, 0 to 100. */
+export const paceOf = (s, rig = 100) => typeOf(s).top * Math.min(1, 0.4 + 0.6 * O.wind / typeOf(s).light) * (0.5 + rig / 200) * (0.7 + 0.3 * (s.hull ?? 100) / 100) * (1 - 0.1 * (s.laden ?? 0)) * (1 - 0.0015 * (s.weed ?? 0));
+/** Your chance in a hundred of outrunning her when you meet on the chart. line: your ships, each { s, rig }; the slowest decides. dark: 0 to 1. */
+export function runOdds(line, her, dark = 0) {
+  const slow = line.map((q) => ({ ...q, v: paceOf(q.s, q.rig) })).sort((a, b) => a.v - b.v)[0], lay = Math.max(...line.map((q) => typeOf(q.s).lay));
+  return Math.max(O.least, Math.min(O.most, Math.round((O.even + (slow.v / paceOf(her) - 1) * O.pace + (typeOf(her).lay - lay) * O.point + dark * O.dark) / 5) * 5));
+}
 /** How far ahead you must be: less in the dark, and less again with your lanterns out. */
 export const leadNow = () => FLEE.lead * night.seen;
 export const newFlight = () => ({ t: 0, gone: 0 });

@@ -35,10 +35,11 @@ export function makeStanding(G, A) {
     else if (r >= 1 && !o) a.push(['Have you any orders for me?', () => { if (day() - (S().told[`order-${n}`] ?? -99) < ANY) return back('Nothing new. Come back in a week or two.'); const p = orderOf(S(), n, id, day(), G.env.rng, (k) => milesTo(id, k)); if (!p) return back('Nothing at present, I am glad to say.'); G.speak(cap(governor(id).name), `${orderText(p, portName)} There is ${A.money(p.pay)} silver in it, and I shall remember who did it. You have ${TWEAKS.careers.orders.days} days. Report to any governor of ours.`, [['I will do it', () => { c.order = p; G.save(); back('Good. Do not be seen to enjoy it too much.'); }], ['Not this time', () => { S().told[`order-${n}`] = day(); G.save(); back('As you like.'); }]]); }]);
     a.push(['What would it take to rise in your service?', () => back(!q ? 'There is nothing higher that I can give you, short of my own chair.' : !q.lacks.length ? `Nothing more. You have earned it.` : `You are ${r ? `our ${title(n, r)}` : 'a stranger here still'}. To be ${title(n, q.rank)}, you need ${list(q.lacks)}.`)]); return a;
   }
-  /** Word reaches you that a governor, or the captains, have something for you. */
+  /** Word reaches you that a governor, or the captains, have something for you: by letter in port, or by a packet boat. Until then it waits. */
   function summons() {
-    const c = C(); for (const n of NATIONS) { const q = nextWith(S(), n); if (q && !q.lacks.length && R().price[n] < 1 && c.told[n] < q.rank) { c.told[n] = q.rank; A.tell(`A letter, Captain, with a seal on it. The governors of ${FOLK[n][1]} want to see you: call at the governor’s house in any of their ports.`, 'good', 8); } }
-    const b = B(), q = nextBlack(S()); if (q && !q.lacks.length && b.told < q.rank) { b.told = q.rank; A.tell('The captains have been talking about you. Put in at any pirate haven, and ask the landlord.', 'good', 8); }
+    const by = A.post(); if (!by) return;
+    const c = C(); for (const n of NATIONS) { const q = nextWith(S(), n); if (q && !q.lacks.length && R().price[n] < 1 && c.told[n] < q.rank) { c.told[n] = q.rank; A.tell(`${A.brought()}, with a seal on it. The governors of ${FOLK[n][1]} want to see you: call at the governor’s house in any of their ports.`, 'good', 8); } }
+    const b = B(), q = nextBlack(S()); if (by === 'port' && q && !q.lacks.length && b.told < q.rank) { b.told = q.rank; A.tell('The captains have been talking about you. Put in at any pirate haven, and ask the landlord.', 'good', 8); }
   }
   // ---- the captains
   /** At a haven, when they have voted you up. back: whom to go back to. */
@@ -52,7 +53,7 @@ export function makeStanding(G, A) {
   // ---- things you do
   /** A ship of nation n is taken, sunk or burned. */
   function ship(what, s, n, navy, friend) {
-    if (what === 'freed') return; const c = C(), black = G.colours === 'black' || G.flying === 'black'; if (towards(S(), 'ship', { nation: n, navy })) done();
+    if (what === 'freed') return; const c = C(), black = G.colours === 'black'; if (towards(S(), 'ship', { nation: n, navy })) done();
     if (NATIONS.includes(n)) { for (const k of NATIONS) if (c.ranks[k] >= 1 && FOES[k].includes(n)) serve(S(), k, navy ? 'warship' : 'prize'); if (black && what === 'taken') B().prizes++; if (black) felt(navy ? 'warship' : 'prize'); if (navy) B().strong++; } else if (n === 'black') for (const k of NATIONS) if (c.ranks[k] >= 1) serve(S(), k, 'pirate');
     if (friend) felt('robbed'); summons();
   }
@@ -114,9 +115,13 @@ export function makeStanding(G, A) {
   // ---- time, and the log
   function days(n) {
     crewDays(n); const c = C(), o = c.order; if (o && o.done < o.need && day() > o.until) { c.order = null; A.by('You did not carry out a governor’s orders', () => { R().name[o.n] = Math.max(0, R().name[o.n] - 4); }); A.tell(`It is too late now for your orders from the governor of ${portName(o.from)}, Captain.`, 'warn', 7); }
-    const b = B(); if (b.rank === TOP) { b.share ??= day(); if (day() - b.share >= 30) { const m = Math.min(3, Math.floor((day() - b.share) / 30)), v = Math.round(m * (T.share[0] + rng() * (T.share[1] - T.share[0])) / 5) * 5; b.share = day(); G.purse.silver += v; A.tell(`A boat, with a sea chest in it: ${A.money(v)} silver, from the captains to their Admiral of the Black.`, 'good', 8); } } summons();
+    summons(); chest();
   }
-  function tiedUp(id) { slipAway(); if (governor(id)?.nation && towards(S(), 'port', { place: id })) A.tell('The dispatches are delivered, Captain. The governor here will pay you for carrying them.', 'good', 7); summons(); }
+  /** What the captains send their Admiral of the Black, each month. It is kept for you in port. */
+  function chest() {
+    const b = B(); if (A.post() === 'port' && b.rank === TOP) { b.share ??= day(); if (day() - b.share >= 30) { const m = Math.min(3, Math.floor((day() - b.share) / 30)), v = Math.round(m * (T.share[0] + rng() * (T.share[1] - T.share[0])) / 5) * 5; b.share = day(); G.purse.silver += v; A.tell(`A boat, with a sea chest in it: ${A.money(v)} silver, from the captains to their Admiral of the Black.`, 'good', 8); } }
+  }
+  function tiedUp(id) { slipAway(); if (governor(id)?.nation && towards(S(), 'port', { place: id })) A.tell('The dispatches are delivered, Captain. The governor here will pay you for carrying them.', 'good', 7); summons(); chest(); }
   /** Lines for what is in hand. */
   function log() { const c = C(), l = [], o = c.order, q = c.crew; if (q.spot !== null) l.push(`The crew vote in ${Math.max(1, Math.ceil(q.spot))} days, and ${q.ringleader} speaks against you. Win them over: share out silver, take a prize, or buy rum.`); else if (q.warned) l.push('The crew are grumbling. If it goes on, they will call a vote.'); if (o) l.push(`Orders from the governor of ${portName(o.from)}: ${o.done >= o.need ? `carried out. Any governor of ${FOLK[o.n][1]} will pay you ${A.money(o.pay)} silver.` : `${orderText(o, portName)}${o.done ? ` ${o.done} of ${o.need} so far.` : ''} ${A.money(o.pay)} silver, ${Math.max(1, Math.ceil(o.until - day()))} days left.`}`); if (c.rival) l.push(`${c.rival.name} has your old ship, the ${c.rival.ship.name}, and is somewhere at sea in her.`); for (const id of havensOf(S())) l.push(`${portName(id)} is a haven of your making.${cutOf(S(), id, day()) < 10 ? '' : ` About ${A.money(cutOf(S(), id, day()))} silver is waiting there for you.`}${S().war?.to === id && S().war.over === null ? ` ${cap(FOLK[S().war.who][1])} are coming to take it back: they should be there about the ${dated(S().war.there)}.` : ''}`); return l; }
   /** The two ladders, side by side. */
