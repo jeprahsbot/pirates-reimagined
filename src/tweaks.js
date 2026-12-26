@@ -288,13 +288,23 @@ export const TWEAKS = {
     cheer: 9, dull: 2, least: 1, // how much a round lifts their spirits; how much less for each round they have lately had; and never less than this
     fade: 0.35,       // how fast they forget the last rounds, each day
   },
+  // The Royal Sovereign. What sinking or taking her does to your fame, and the least the British then want for your head.
+  sovereign: { fame: 25, price: 4800 },
+  // Who is sent after you when there is a price on your head. over: from this many silver. sent: the parties, one of them picked each time, with about the same guns between them. crew: the fewest men a hunter has.
+  hunters: { crew: 45, parties: [
+    { over: 0, sent: [['privateer'], ['jamaica', 'bermuda']] }, // 8 or 9 guns a side
+    { over: 1600, sent: [['warsloop'], ['corsair'], ['privateer', 'bermuda']] }, // 9 to 12
+    { over: 2600, sent: [['frigate', 'bermuda'], ['corsair', 'jamaica'], ['jamaica', 'jamaica', 'bermuda']] }, // 14
+    { over: 3600, sent: [['heavy', 'privateer'], ['frigate', 'corsair'], ['warsloop', 'jamaica', 'bermuda']] }, // 19
+    { over: 4500, sent: [['fifty', 'warsloop'], ['heavy', 'frigate'], ['frigate', 'privateer', 'jamaica']] }, // 21 to 23
+  ] },
   careers: {
     nation: [
       { name: 20, fame: 0, service: 0 },     // Friend of the port. name: good name; service: what you have done for them
       { name: 30, fame: 10, service: 1 },    // Privateer
-      { name: 45, fame: 25, service: 4 },    // Commodore
-      { name: 60, fame: 45, service: 8 },    // Admiral of privateers
-      { name: 75, fame: 60, service: 13 },   // Knight, or Don
+      { name: 45, fame: 25, service: 6 },    // Commodore
+      { name: 60, fame: 45, service: 14, orders: 3 }, // Admiral of privateers. orders: governor's orders carried out for them
+      { name: 75, fame: 60, service: 25, orders: 3 }, // Knight, or Don
     ],
     pirate: [
       { prizes: 3, fame: 0, standing: 0 },   // One of the Brethren. prizes: taken under the black flag; standing: what the other captains think of you
@@ -305,6 +315,8 @@ export const TWEAKS = {
     ],
     service: { order: 2, prize: 0.5, warship: 1.5, battle: 3, town: 3, pirate: 1 }, // what each thing you do for a nation counts
     regard: { prize: 1.5, warship: 6, fort: 8, venture: 10, generous: 3, freed: 10, haven: 20, held: 25, sold: -18, robbed: -10, guest: -12, letter: -15, pardon: -10 }, // and what the pirates make of what you do
+    apart: 30,        // days between one promotion by a nation and the next
+    town: [20, 15],   // good name for handing a town to a nation: on the day you take it, or later on
     lost: 150,        // silver on your head at which a nation takes your rank away
     trade: 0.03,      // for each step, how much better the prices in their ports are
     pension: 400,     // silver a knight is given every three months
@@ -332,7 +344,8 @@ export const TWEAKS = {
     leave: 0.06,      // part of an unhappy privateer's crew that slips away in each port
   },
   // Racing round the buoys, from the bigger ports
-  racing: { ships: ['sloop', 'jamaica', 'privateer', 'warsloop', 'schooner'],
+  racing: { ships: ['sloop', 'jamaica', 'privateer', 'warsloop', 'schooner'], // what may enter an open race
+    classes: ['sloop', 'jamaica', 'schooner'], // what a port will lend you all, for a race between ships of one kind
     haste: 2.4,       // how many times faster than life ships move in a race (at sea it is 3). Lower gives you longer to think
     size: 2.5,        // leave this alone: it makes a sloop the size the racing rules were tuned on
     lead: 75,         // seconds from casting off to the starting gun

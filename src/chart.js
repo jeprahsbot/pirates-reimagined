@@ -103,10 +103,9 @@ export function steerFor(v, to, H, via = []) {
 }
 /** Days left on the course. */
 export function left(v, H) { if (!v.plan) return 0; let t = 0, p = [v.x, v.y]; for (let i = v.leg; i < v.plan.pts.length; i++) { t += cost(p, v.plan.pts[i], v.day, H); p = v.plan.pts[i]; } return t; }
-/** Sails on for part of a day. Returns 'there' on arrival. hand: a heading steered by the captain, instead of the course. */
-export function sailOn(v, days, H, hand = null) {
+/** Sails on for part of a day. Returns 'there' on arrival. */
+export function sailOn(v, days, H) {
   let t = days; v.day += days;
-  if (hand !== null) { const w = windFrom(v.x, v.y, v.day), o = wrap(hand - w), c = Math.abs(o) < H.beat ? w + (o < 0 ? -1 : 1) * H.beat : hand, d = t * H.v(Math.abs(wrap(c - w))), x = v.x + Math.sin(c * rad) * d, y = v.y - Math.cos(c * rad) * d; v.head = (c + 360) % 360; v.plan = null; if (dry(x, y)) { v.day -= days; return 'land'; } v.run += d; v.x = x; v.y = y; return null; }
   if (!v.plan) return null; const w = windFrom(v.x, v.y, v.day), next = v.plan.pts[v.leg];
   if (next && Math.abs(wrap(w - v.plan.wind)) > 9) { const via = v.plan.via.filter((p) => v.plan.pts.findIndex((q) => far(p, q) < CELL * 2) >= v.leg); steerFor(v, v.plan.to, H, via); } // the wind has shifted: the crew work out a new course
   while (t > 1e-9 && v.leg < v.plan.pts.length) { const q = v.plan.pts[v.leg], d = far([v.x, v.y], q); if (d < 1e-6) { v.leg++; continue; } const c = bearing([v.x, v.y], q), go = H.made(Math.abs(wrap(c - w))) * t, k = Math.min(1, go / d); v.head = c; v.x += (q[0] - v.x) * k; v.y += (q[1] - v.y) * k; v.run += d * k; t -= t * (go > d ? d / go : 1); if (k === 1) v.leg++; }

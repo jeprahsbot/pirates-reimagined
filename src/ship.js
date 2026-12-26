@@ -14,6 +14,7 @@ import { TYPES } from './types.js';
 import { shown } from './colours.js';
 import { bunting, pacer, ripple } from './flagpole.js';
 import { painter } from './painter.js';
+import { gilding, sternEdge, sternZ } from './gilding.js';
 
 const rad = Math.PI / 180;
 const mat = (color, extra) => ink(color, extra);
@@ -80,6 +81,7 @@ function growSloop(type, { len, up, rake = 0, drop = [] }) {
 }
 const CASTLE = [[0, 4], [0.1, 3.72], [0.17, 3.5], [0.19, 2.75], [0.34, 2.5], [0.36, 1.75], [0.6, 1.6], [0.78, 1.7], [0.8, 2.15], [0.93, 2.35], [1, 2.6]]; // a galleon's high stern, in two steps
 const TOWER = [[0, 3.4], [0.12, 3.12], [0.29, 2.76], [0.3, 2.1], [0.32, 1.72], [0.6, 1.62], [0.8, 1.7], [0.82, 2], [0.93, 2.2], [1, 2.45]];
+const COUNTER = [[0, 1.2], [0.048, 0.98], [0.066, -3.05], [0.5, -2.7], [0.84, -2.42], [0.9, -2.15], [0.94, -1.65], [0.97, -0.9], [0.99, 0.2], [1, 1.9]], BROAD = [[0, 0.95], [0.05, 0.85], [0.08, 0.2], [0.15, 0.15], [0.38, 0.85], [0.55, 1], [0.7, 0.95], [0.85, 0.55], [1, 0.1]]; // a ship of the line: her sternpost nearly upright, and a broad counter hung out over it
 const lateen = (mast, low, peak, clew, on) => ({ kind: 'lateen', key: 'main', mast, low, peak, clew, on });
 Object.assign(SHIPS, {
   tradesloop: { ...growSloop('tradesloop', { len: 0.88, up: 0.84, drop: [3, 4] }), beam: BLUFF },
@@ -106,12 +108,14 @@ Object.assign(SHIPS, {
   indiaman: grow('indiaman', { len: 1.3, up: 1.2, wide: 1.24, mizzen: true, rail: TOWER, lower: [14, 10.6, 7.2, 3.8, 0.4, -3, -6.4, -9.8] }),
   galleon: grow('galleon', { len: 1.28, up: 1.16, wide: 1.32, drop: [2, 5, 8], rail: CASTLE, lower: TYPES.galleon.places.slice(1).map((z) => z - 1.2), sails: [(Y, Z) => square(0, Y(3.4), Y(7.2), 5, 5.2, [0, 0, 0, 1, 1], { up: false, course: true, sprit: true, out: true, key: 'head', z: Z(-22.4) })] }),
   fifty: grow('fifty', { len: 1.3, up: 1.24, wide: 1.26, mizzen: true, rail: TOWER, lower: TYPES.fifty.places.slice(1).map((z) => z - 1.3) }),
-  line: grow('line', { len: 1.45, up: 1.36, wide: 1.4, mizzen: true, rail: TOWER, lower: TYPES.line.places.slice(1).map((z) => z - 1.35) }),
+  line: grow('line', { len: 1.45, up: 1.36, wide: 1.4, mizzen: true, rail: TOWER, lower: TYPES.line.places.slice(1).map((z) => z - 1.35), foot: COUNTER, full: BROAD, grand: { tiers: 2, wall: 1.1, wales: [1, 3.15] } }),
+  firstrate: grow('firstrate', { len: 1.69, up: 1.5, wide: 1.6, mizzen: true, rail: [[0, 2.8], [0.12, 2.68], [0.21, 2.6], [0.22, 2.4], [0.35, 2.3], [0.36, 1.92], [0.6, 1.84], [0.78, 1.88], [0.8, 2.14], [0.93, 2.26], [1, 2.42]], foot: COUNTER, full: BROAD, grand: { tiers: 3, wall: 1.45, wales: [1.25, 3.35], wreaths: true },
+    decks: [[TYPES.firstrate.places.map((z) => z - 0.9), 0.3], [TYPES.firstrate.places.map((z) => z - 0.1), 0.64], [TYPES.firstrate.places.filter((z) => z > 7.6 || z < -14.8), 0.9]], sails: [(Y, Z) => square(0, Y(3.4), Y(7.2), 5.6, 5.8, [0, 0, 0, 1, 1], { up: false, course: true, sprit: true, out: true, key: 'head', z: Z(-22.4) })] }),
 });
 /** The lines of one type of hull: half width, rail, keel and deck, all in metres. */
 function linesOf(type) {
-  const T = TYPES[type], D = SHIPS[type], DECK = T.deck, b = curve(D.beam ?? BEAM), r = curve(D.rail ?? RAIL), f = curve(FOOT), full = curve(D.full ?? FULL), zAt = (t) => DECK / 2 - DECK * t, tOf = (z) => (DECK / 2 - z) / DECK;
-  const beam = (t) => b(t) * T.wide, rail = (t) => r(t) * T.tall, foot = (t) => { const y = f(t); return y * (y > 0 ? T.tall : T.deep); }, deckY = (t) => rail(t) - (t < 0.41 ? 0.85 : 0.8);
+  const T = TYPES[type], D = SHIPS[type], DECK = T.deck, b = curve(D.beam ?? BEAM), r = curve(D.rail ?? RAIL), f = curve(D.foot ?? FOOT), full = curve(D.full ?? FULL), zAt = (t) => DECK / 2 - DECK * t, tOf = (z) => (DECK / 2 - z) / DECK;
+  const beam = (t) => b(t) * T.wide, rail = (t) => r(t) * T.tall, foot = (t) => { const y = f(t); return y * (y > 0 ? T.tall : T.deep); }, deckY = (t) => rail(t) - (D.grand ? D.grand.wall : t < 0.41 ? 0.85 : 0.8);
   const halfWidth = (t, y) => { const h = clamp((y - foot(t)) / (rail(t) - foot(t)), 0, 1), k = full(t); return beam(t) * ((1 - k) * Math.pow(h, 1.6) + k * (1 - Math.pow(1 - h, 2.5))); }; // sharp floors, full topsides, as on the body plan
   return { T, D, DECK, END: DECK / 2, L: DECK / TYPES.sloop.deck, W: T.wide, H: T.tall, E: rail(0) / 2.85, zAt, tOf, beam, rail, foot, deckY, halfWidth, onDeck: (z) => deckY(clamp(tOf(z), 0, 1)) };
 }
@@ -119,8 +123,8 @@ const HOLES = 24;
 function hull(paint, G) {
   const { D, T, DECK, END, E, W, zAt, rail, foot, halfWidth } = G;
   const pos = [], col = [], S = 44;
-  const tones = [0xd9d3bd, 0xd9d3bd, 0xd9d3bd, 0xd9d3bd, 0x7d4424, D.lower ? 0xc9963c : 0x2b1c17, ...paint].map((c) => new THREE.Color(c)), rows = tones.length;
-  const level = (t, j) => { const k = foot(t), top = rail(t), wl = Math.max(k, 0.12), up = [0, 0.26, 0.46, 0.7, 0.92, 1]; return j <= 4 ? k + (wl - k) * j / 4 : wl + ((D.lower && j < 7 ? Math.min(top, 1.75 * T.tall) : top) - wl) * up[j - 4]; }; // a gun deck runs level, whatever the rail does above it
+  const tones = [0xd9d3bd, 0xd9d3bd, 0xd9d3bd, 0xd9d3bd, 0x7d4424, D.lower || D.decks ? 0xc9963c : 0x2b1c17, ...(D.decks ? [0xc9963c, ...paint.slice(1)] : paint)].map((c) => new THREE.Color(c)), rows = tones.length;
+  const level = (t, j) => { const k = foot(t), top = rail(t), wl = Math.max(k, 0.12), up = [0, 0.26, 0.46, 0.7, 0.92, 1]; return j <= 4 ? k + (wl - k) * j / 4 : wl + (((D.lower || D.decks) && j < 7 ? Math.min(top, 1.75 * T.tall) : top) - wl) * up[j - 4]; }; // a gun deck runs level, whatever the rail does above it
   const pt = (i, j, side) => { const t = i / S, y = level(t, j); return [side * halfWidth(t, y), y, zAt(t)]; };
   const tri = (a, b, c, tone) => { pos.push(...a, ...b, ...c); for (let n = 0; n < 3; n++) col.push(tone.r, tone.g, tone.b); };
   for (const side of [-1, 1]) for (let i = 0; i < S; i++) for (let j = 0; j < rows; j++) {
@@ -128,7 +132,7 @@ function hull(paint, G) {
     if (side > 0) { tri(a, b, c, tones[j]); tri(a, c, d, tones[j]); } else { tri(a, c, b, tones[j]); tri(a, d, c, tones[j]); }
   }
   // the raked stern board with its arched top
-  const edge = [[-1.75, 2.0], [-1.95, 2.55], [-1.93, 3.2], [-1.6, 3.6], [-0.9, 3.8], [0, 3.86], [0.9, 3.8], [1.6, 3.6], [1.93, 3.2], [1.95, 2.55], [1.75, 2.0]].map(([x, y]) => [x * W, y * E, END + (y - 2) * E * 0.46]);
+  const edge = D.grand ? sternEdge(G) : [[-1.75, 2.0], [-1.95, 2.55], [-1.93, 3.2], [-1.6, 3.6], [-0.9, 3.8], [0, 3.86], [0.9, 3.8], [1.6, 3.6], [1.93, 3.2], [1.95, 2.55], [1.75, 2.0]].map(([x, y]) => [x * W, y * E, END + (y - 2) * E * 0.46]);
   for (let i = 1; i < edge.length - 1; i++) tri(edge[0], edge[i], edge[i + 1], tones[6]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
@@ -230,13 +234,13 @@ function build(type, paint) {
   const [spritFall, spritG] = hinge(onSprit(-END - 0.65), -END - 0.65, body), inner = -END + 3.35; body.add(pole([0, slp ? 1.2 : onSprit(inner), inner], [0, slp ? 2.75 : onSprit(-END - 2.05), -END - 2.05], 0.21 * H, 0.19 * H, spar)); const j0 = SPRIT[2] * 0.82;
   spritG.add(pole([0, bowY, bowZ], SPRIT, 0.19 * H, 0.12 * H, spar), pole([0, onSprit(j0) + 0.25, j0], JIBBOOM, 0.09 * H, 0.05, spar));
   // stern board windows, rudder, tiller, stem post
-  for (const x of W > 1.2 ? [-1.36, -0.82, -0.28, 0.28, 0.82, 1.36] : [-1.15, -0.45, 0.45, 1.15]) { const w = box(0.48 * (W > 1.2 ? 0.9 : W), 0.62 * E, 0.08, x * W, 2.95 * E, END + 0.5 * E, mat(0xe9c86a)); w.rotation.x = 0.43; body.add(w); }
+  for (const x of D.grand ? [] : W > 1.2 ? [-1.36, -0.82, -0.28, 0.28, 0.82, 1.36] : [-1.15, -0.45, 0.45, 1.15]) { const w = box(0.48 * (W > 1.2 ? 0.9 : W), 0.62 * E, 0.08, x * W, 2.95 * E, END + 0.5 * E, mat(0xe9c86a)); w.rotation.x = 0.43; body.add(w); }
   // lanterns: on the stern rail, three on a great ship; and a riding light at the bow, hung there only at anchor
-  const k0 = clamp(0.62 + T.deck / 60, 0.85, 1.45), lamps = (D.lantern || T.deck > 40 ? [0, -1.35 * W, 1.35 * W] : [0]).map((x) => { const l = lantern(x ? k0 * 0.85 : k0, 0.22); l.position.set(x, (x ? 3.55 : 3.72) * E, END + 0.86 * E); body.add(l); return l; }), riding = lantern(k0 * 0.8, 0); riding.position.set(0, bowY + 0.75, -END - 0.1); riding.visible = false; body.add(riding);
+  const k0 = clamp(0.62 + T.deck / 60, 0.85, 1.45), lamps = (D.lantern || T.deck > 40 ? [0, -1.35 * W, 1.35 * W] : [0]).map((x) => { const l = lantern(x ? k0 * 0.85 : k0, 0.22); if (D.grand) { const y = rail(0) + (rail(0) - G.foot(0)) * (x ? 0.26 : 0.33); l.position.set(x, y, sternZ(G, y)); } else l.position.set(x, (x ? 3.55 : 3.72) * E, END + 0.86 * E); body.add(l); return l; }), riding = lantern(k0 * 0.8, 0); riding.position.set(0, bowY + 0.75, -END - 0.1); riding.visible = false; body.add(riding);
   /** lit: is there a flame in them? anchored: is she at anchor? Gives the places of the lights, the middle one of the stern first. */
   const light = (lit, anchored) => { riding.visible = lit && anchored; for (const l of [...lamps, riding]) l.userData.glass.material = lit ? flame : unlit; return !lit ? [] : [...lamps, ...(anchored ? [riding] : [])].map((l) => l.userData.glass.parent.localToWorld(l.userData.at.clone())); };
-  if (D.lower) for (const x of [-1.2, -0.4, 0.4, 1.2]) { const w = box(0.5 * W, 0.4 * E, 0.08, x * W, 2.3 * E, END + 0.18 * E, mat(0xe9c86a)); w.rotation.x = 0.43; body.add(w); } // the great cabin has two rows of lights
-  const rudder = pole([0, 2.0 * H, END + 0.25], [0, -3.0 * T.deep, END - 2.15], 0.36 * W, 0.36 * W, dark); rudder.scale.x = 0.25; body.add(rudder);
+  if (D.lower && !D.grand) for (const x of [-1.2, -0.4, 0.4, 1.2]) { const w = box(0.5 * W, 0.4 * E, 0.08, x * W, 2.3 * E, END + 0.18 * E, mat(0xe9c86a)); w.rotation.x = 0.43; body.add(w); } // the great cabin has two rows of lights
+  const post = END - 0.066 * T.deck, rudder = D.grand ? pole([0, 1.05 * H, post + 0.5], [0, -3.0 * T.deep, post + 0.1], 0.36 * W, 0.36 * W, dark) : pole([0, 2.0 * H, END + 0.25], [0, -3.0 * T.deep, END - 2.15], 0.36 * W, 0.36 * W, dark); rudder.scale.x = 0.25; body.add(rudder);
   body.add(pole([0, onDeck(END - 0.15) + 0.96, END - 0.15], [0, onDeck(END - 2.65) + 1.1, END - 2.65], 0.07, 0.05, wood), box(0.16, 1.7 * H, 0.3, 0, 1.65 * H, -END - 0.1, dark));
   // deck: companion, hatches, galley pipe, windlass. solids: what a man walks round, as [x, z, half width, half length]; steps: what he walks over
   const solids = [[0, D.windlass, 0.95, 0.35]], steps = [], put = ([w, h, d, z, low]) => { body.add(box(w, h, d, 0, onDeck(z) + h / 2 - 0.05, z, low ? dark : wood)); (low ? steps : solids).push([0, z, w / 2 + 0.05, d / 2 + 0.05]); }; D.put.forEach(put); for (const m of masts) solids.push([0, m.at(2), m.r + 0.06, m.r + 0.06]);
@@ -247,8 +251,8 @@ function build(type, paint) {
       const gun = new THREE.Group(); gun.add(pole([s * (b - 1.25), y - 0.03, z], [s * (b + 0.45), y, z], 0.15, 0.1, iron), box(0.75, 0.32, 0.5, s * (b - 0.9), y - 0.24, z, wood)); guns.push({ gun, side: s, back: 0, n });
       const lid = new THREE.Group(); lid.position.set(s * (b + 0.07), y + 0.29, z); lid.add(box(0.08, 0.58, 0.64, 0, -0.29, 0, wood)); guns[guns.length - 1].lid = lid; body.add(gun, lid, box(0.05, 0.5, 0.56, s * (b + 0.02), y, z, dark));
     });
-    for (const z of D.lower ?? []) { // the lower gun deck. These run out and fire with the row above
-      const t = tOf(z), y = 0.12 + (Math.min(rail(t), 1.75 * T.tall) - 0.12) * 0.36, b = halfWidth(t, y), gun = new THREE.Group(), near = guns.filter((g) => g.side === s && !g.twin).reduce((p, g) => (Math.abs(T.places[g.n] - z) < Math.abs(T.places[p.n] - z) ? g : p)); gun.add(pole([s * (b - 1.25), y - 0.03, z], [s * (b + 0.5), y, z], 0.18, 0.12, iron));
+    for (const [zs, k] of D.decks ?? (D.lower ? [[D.lower, 0.36]] : [])) for (const z of zs) { // the gun decks below. These run out and fire with the row above
+      const t = tOf(z), y = 0.12 + (Math.min(rail(t), 1.75 * T.tall) - 0.12) * k, b = halfWidth(t, y), gun = new THREE.Group(), near = guns.filter((g) => g.side === s && !g.twin).reduce((p, g) => (Math.abs(T.places[g.n] - z) < Math.abs(T.places[p.n] - z) ? g : p)); gun.add(pole([s * (b - 1.25), y - 0.03, z], [s * (b + 0.5), y, z], 0.18, 0.12, iron));
       const lid = new THREE.Group(); lid.position.set(s * (b + 0.07), y + 0.33, z); lid.add(box(0.08, 0.66, 0.72, 0, -0.33, 0, wood)); guns.push({ gun, lid, side: s, back: 0, n: near.n, twin: near }); body.add(gun, lid, box(0.05, 0.58, 0.64, s * (b + 0.02), y, z, dark));
     }
     for (const k of [7.6, 6.5, 4.3, 2.1, -4.5, -6.1, -7.8]) { // swivel guns on the rail
@@ -256,6 +260,7 @@ function build(type, paint) {
       const sw = new THREE.Group(); swivels.push({ sw, s, z, y }); body.add(sw); sw.add(box(0.13, 0.42, 0.13, s * (b - 0.04), y + 0.12, z, wood), pole([s * (b - 0.35), y + 0.42, z], [s * (b + 0.35), y + 0.44, z], 0.05, 0.04, iron));
     }
   }
+  if (D.grand) body.add(gilding(G, D.grand.wreaths ? guns.filter((g) => !g.twin).map((g) => [g.side, T.places[g.n], onDeck(T.places[g.n]) + 0.5]) : []));
   const oars = []; if (D.oars) for (const s of [-1, 1]) for (let i = 0; i < D.oars; i++) { const z = END - 4.4 - i * (END * 2 - 8.6) / (D.oars - 1), b = halfWidth(tOf(z), rail(tOf(z))), o = new THREE.Group(); o.position.set(s * b, rail(tOf(z)) + 0.05, z); o.add(pole([-s * 1.1, 0.25, 0], [s * 5.6, -1.35, 0], 0.07, 0.05, spar), box(1.3, 0.05, 0.3, s * 5.6, -1.35, 0, spar)); o.userData.s = s; oars.push(o); body.add(o); }
   // hands on deck, and more who climb out along the boom when she is aground
   const sailor = (x, y, z, n, pose, turn) => { const g = pirate(n, pose); g.position.set(x, y, z); g.rotation.y = turn; g.rotation.order = 'ZYX'; g.scale.setScalar(1.2); return g; };
@@ -263,7 +268,7 @@ function build(type, paint) {
   // standing rigging: shrouds and backstays, and the stays that lead forward
   const ropes = [], topRopes = [], outRopes = [], jibRopes = [], rope = (a, b, l = ropes) => l.push(...a, ...b), on = (m, y, dz = 0) => [0, y, m.at(y) - dz];
   for (const m of masts) {
-    const chain = Math.min(3.42 * W, G.beam(tOf(m.z + 1.2)) + 0.22), low = 1.1 * H + (onDeck(m.z) > 2.4 ? onDeck(m.z) - 1.2 : 0), feet = [2.57, 1.77, 1.07, 0.37, -0.23], hound = on(m, m.hound);
+    const chain = Math.min(3.42 * W, G.beam(tOf(m.z + 1.2)) + 0.22), low = Math.min(1.1 * H + (onDeck(m.z) > 2.4 ? onDeck(m.z) - 1.2 : 0), rail(tOf(m.z + 1.2)) - 0.12) /* never above her rail, or they would end in the air */, feet = [2.57, 1.77, 1.07, 0.37, -0.23], hound = on(m, m.hound);
     for (const s of [-1, 1]) {
       for (const z of feet) rope([s * chain, low, m.z + z], hound); body.add(box(0.36, 0.09, 3.4, s * (chain - 0.1), low - 0.05, m.z + 1.17, dark));
       if (!slp) for (let i = 2; i < 9; i++) { const k = i * 0.09, p = (z) => [s * chain * (1 - k), low + (m.hound - low) * k, (m.z + z) * (1 - k) + hound[2] * k]; rope(p(feet[0]), p(feet[4])); } // ratlines
@@ -380,7 +385,7 @@ function build(type, paint) {
 const pool = Object.fromEntries(Object.keys(TYPES).map((t) => [t, []])); // ships taken down, ready to be used again
 /** A place on the board where a ship is drawn. It holds whichever type of hull her state asks for, and her crew, her damage and her paint go with the hull. */
 /** How big a flag each kind of ship flies beside a sloop's: it tells her standing. */
-export const STANDING = { ketch: 0.8, tradesloop: 0.85, caravel: 0.95, bark: 0.95, schooner: 1, sloop: 1, jamaica: 1.05, halfgalley: 1.1, brigantine: 1.2, privateer: 1.3, corsair: 1.35, galley: 1.35, armed: 1.5, warsloop: 1.6, indiaman: 1.65, frigate: 1.75, heavy: 1.9, galleon: 1.95, fifty: 2.05, treasure: 2.15, line: 2.4 };
+export const STANDING = { ketch: 0.8, tradesloop: 0.85, caravel: 0.95, bark: 0.95, schooner: 1, sloop: 1, jamaica: 1.05, halfgalley: 1.1, brigantine: 1.2, privateer: 1.3, corsair: 1.35, galley: 1.35, armed: 1.5, warsloop: 1.6, indiaman: 1.65, frigate: 1.75, heavy: 1.9, galleon: 1.95, fifty: 2.05, treasure: 2.15, line: 2.4, firstrate: 2.7 };
 export function makeShip({ paint = PLAIN, flag = 0x1f2430 } = {}) {
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body); let m = null, now = paint;
   const put = (n) => { m = n; body.add(n.body); }, up = () => m.hands.filter((h) => !h.userData.down).length / m.hands.length * 8;

@@ -1,13 +1,13 @@
 // The great fleets and the small-town bosses, brought to the sea and the shore. The rules are in convoys, invasion, sightings, skirmish and bosses; the numbers in tweaks.js.
 // G is main.js's window, as in affairs.js. A is affairs.js's own: { S, R, by, tell, roadstead, robberShip, redress, money, wedTo }.
 import { TWEAKS } from './tweaks.js';
-import { CONVOYS, convoy, gathers, sailsIn, spotOf, strikeOff, whereIs } from './convoys.js';
+import { CONVOYS, convoy, gathers, over, sailsIn, spotOf, strikeOff, whereIs } from './convoys.js';
 import { beaten, fit, odds, plan, retake, settle, stage, survivors, terms, whereWar } from './invasion.js';
 import { able, stepSkirmish } from './skirmish.js';
 import { fresh, jotDown, lastSeen, strength as showing, tellOf } from './sightings.js';
 import { SMALLTALK, bossOf, jobAt, newDesk, pirateAbout, sweetener } from './bosses.js';
 import { FLAGS } from './colours.js';
-import { FOLK as NATION, NATIONS } from './repute.js';
+import { FOLK as NATION, NATIONS, gain } from './repute.js';
 import { BORN } from './places.js';
 import { LOOKS, newTrader } from './traffic.js';
 import { dropHook } from './anchor.js';
@@ -30,7 +30,7 @@ export function makeGreat(G, A) {
   function shipOf(kind, nation, port, x = 0, z = 0, heading = 0) { const l = LIVERY[nation], s = newTrader(x, z, heading, port, port, kind, G.env.rng, [...about().map((q) => q.name), ...named], l); named = [...named.slice(-9), s.name]; s.nation = nation; s.livery = nation === 'black' ? 'pirate' : l; s.ensign = LOOKS[s.livery][1]; s.mind.home = s.mind.from = s.mind.to = port; s.mind.bay = null; return s; }
   const big = () => G.fleet.filter((f) => !f.s.gone).length >= TWEAKS.fleet.big; // they have heard how many ships you lead
   /** Those of a convoy that are still in it, as ships. n: which sailing. */
-  const fleetOf = (c, n, port) => ((l) => (l.length && big() ? [...l, { kind: 'corsair', i: 90, escort: true }] : l))(sailsIn(c, n, S().lost)).map((q) => Object.assign(shipOf(q.kind, c.nation, port), { convoy: { id: c.id, n, i: q.i }, escort: q.escort }));
+  const fleetOf = (c, n, port) => ((l) => (l.length && big() ? [...l, { kind: 'corsair', i: 90, escort: true }] : l))(sailsIn(c, n, S().lost)).map((q) => Object.assign(shipOf(q.kind, c.nation, port), { convoy: { id: c.id, n, i: q.i }, escort: q.escort, ...(c.flag && q.i === 0 ? { name: c.flag[0], captain: c.flag[1], flagship: true } : {}) }));
   function host(W, side, port, only = null) {
     const nation = side === 'a' ? W.who : W.foe; return (only ?? W[side].map((q, i) => ({ ...q, i })).filter((q) => !q.gone && fit(q))).map((q) => { const s = shipOf(q.kind, nation, port); s.hull = Math.max(8, q.hull); s.host = { war: W.id, side, i: q.i }; s.comrade = W.side === side; return s; });
   }
@@ -71,8 +71,8 @@ export function makeGreat(G, A) {
   }
   function convoys(l, dt) {
     const C = l.filter((s) => s.convoy && able(s)); if (!C.length) return; const lead = C.find((s) => s.mind.calm && !s.anchored); C.filter((s) => s !== lead && s.mind.calm && !s.anchored).forEach((s, i) => { const q = lead.heading * rad, a = i % 2 ? 1 : -1, b = 95 + 60 * Math.floor(i / 2); s.mind.post = { x: lead.x - Math.sin(q) * b * 0.7 + Math.cos(q) * a * 85, z: lead.z + Math.cos(q) * b * 0.7 + Math.sin(q) * a * 85 }; }); if (lead) lead.mind.post = null;
-    const Y = G.ship; if (l.some((s) => s.convoy && s.wronged && !s.shaken && (!s.mind.calm || s.struck || s.taken))) hot = 90; else hot = Math.max(0, hot - dt); if (!hot || Y.moored || Y.gone || Y.struck || Y.board || G.asking) return; if (C.some((s) => s.escort && !s.mind.calm)) { wait = TWEAKS.convoys.turns; return; }
-    if ((wait = Math.min(wait || TWEAKS.convoys.wake, TWEAKS.convoys.turns) - dt) > 0) return; const s = C.filter((q) => q.escort && q.mind.calm && !q.shaken && dist(q) < 1700).sort((a, b) => dist(a) - dist(b))[0]; wait = TWEAKS.convoys.turns; if (!s) return; if (s.anchored) { s.cut = null; s.anchored = false; s.lies = 0; } s.mind.post = null; provoke(s); s.known = 3; G.focusOn(s); G.call(`The ${s.name} is coming out of the line for us! She is one of the escort.`, 'bad', 6);
+    const Y = G.ship; if (l.some((s) => s.convoy && s.wronged && !s.shaken && (!s.mind.calm || s.struck || s.taken))) hot = 90; else hot = Math.max(0, hot - dt); if (!hot || Y.moored || Y.gone || Y.struck || Y.board || G.asking) return; if (C.some((s) => s.escort && !s.flagship && !s.mind.calm)) { wait = TWEAKS.convoys.turns; return; }
+    if ((wait = Math.min(wait || TWEAKS.convoys.wake, TWEAKS.convoys.turns) - dt) > 0) return; const s = C.filter((q) => q.escort && q.mind.calm && !q.shaken && dist(q) < 1700).sort((a, b) => (a.flagship ? 1e5 : 0) - (b.flagship ? 1e5 : 0) + dist(a) - dist(b))[0]; /* the flagship comes last, and by herself */ wait = TWEAKS.convoys.turns; if (!s) return; if (s.anchored) { s.cut = null; s.anchored = false; s.lies = 0; } s.mind.post = null; provoke(s); s.known = 3; G.focusOn(s); G.call(`The ${s.name} is coming ${s.flagship ? 'round for us, Captain, and there is nobody left between us' : 'out of the line for us! She is one of the escort'}.`, 'bad', 6);
   }
   function war(l, dt) {
     const W = S().war, a = l.filter((s) => s.host?.side === 'a' || s.rival), d = l.filter((s) => s.host?.side === 'd'); if (!W) return; for (const s of G.others()) if (s.host?.war === W.id && !s.settled) { const q = W[s.host.side][s.host.i]; if (!q) continue; if (s.gone || s.taken) { q.hull = 0; q.gone = true; s.settled = true; } else q.hull = Math.round(s.struck ? 0 : s.beaten || s.hull <= 34 ? Math.min(34, s.hull) : s.hull); }
@@ -133,7 +133,7 @@ export function makeGreat(G, A) {
   const more = () => heardOf().length > 1;
   /** The landlord: when is the next one? */
   function due() {
-    const told = (c, t) => { S().diary.due[c.id] = t; }, d = day(), all = CONVOYS.map((c) => { const w = whereIs(c, d); return w && sailsIn(c, w.n, S().lost).length ? { t: 0, s: `${cap(c.name)} is out now, and the barmaid is the one to ask where.` } : { c, t: gathers(c, d) - d, s: `${cap(c.name)} gathers at ${portName(c.round[0][0])} about the ${dated(gathers(c, d))}. ${c.words}` }; }).sort((p, q) => p.t - q.t), out = all.filter((q) => !q.t).slice(0, 1), near = all.filter((q) => q.t).slice(0, 2 - out.length), l = [...out, ...near].map((q) => q.s), W = S().war; for (const q of near) told(q.c, d + q.t); G.save();
+    const told = (c, t) => { S().diary.due[c.id] = t; }, d = day(), all = CONVOYS.filter((c) => !over(c, S().lost)).map((c) => { const w = whereIs(c, d); return w && sailsIn(c, w.n, S().lost).length ? { t: 0, s: `${cap(c.name)} is out now, and the barmaid is the one to ask where.` } : { c, t: gathers(c, d) - d, s: `${cap(c.name)} gathers at ${portName(c.round[0][0])} about the ${dated(gathers(c, d))}. ${c.words}` }; }).sort((p, q) => p.t - q.t), out = all.filter((q) => !q.t).slice(0, 1), near = all.filter((q) => q.t).slice(0, 2 - out.length), l = [...out, ...near].map((q) => q.s), W = S().war; for (const q of near) told(q.c, d + q.t); G.save();
     if (W && stage(W, d) === 'gather') knows(), l.push(`And ${FOLK[W.who][1]} are fitting out men-of-war at ${portName(W.from)}. They are for ${towards(W.to)}, if you believe the gunner’s mates, and they sail about the ${dated(W.sail)}.`); return l.join(' ');
   }
   /** For the chart: what is marked on it. */
@@ -159,6 +159,7 @@ export function makeGreat(G, A) {
   function tiedUp() { if (!S().war) comingBack(day()); { const W = S().war, here = G.here.D.id; if (W && !W.told && stage(W, day()) === 'gather') { W.told = true; if (W.from !== here) { note('war', W.who, { ...whereWar(W, day()), day: day(), far: 0 }); A.tell(`They are all talking of war on the jetty, Captain. ${cap(FOLK[W.who][1])} are gathering men-of-war at ${portName(W.from)}, to go for ${towards(W.to)}. They sail about the ${dated(W.sail)}. It is marked on the chart.`, 'warn', 9); } } } const j = S().job, id = G.here.D.id; if (j?.kind !== 'letter' || j.to !== id) return; const b = bossOf(j.from); G.purse.silver += j.pay; G.sound('coin'); if (b?.nation) A.by(`You carried a letter for ${b.name}`, () => { R().name[b.nation] = clamp1(R().name[b.nation] + TWEAKS.bosses.name); }); S().job = null; G.save(); A.tell(`The letter from ${portName(j.from)} is delivered. ${j.pay} silver for our trouble.`, 'good', 6); }
   function finished(s) {
     if (s.convoy && !s.convoy.out) { s.convoy.out = true; if (s.convoy.i < 90) strikeOff(S().lost, s.convoy.id, s.convoy.n, s.convoy.i); jot(`The ${s.name}, of ${convoy(s.convoy.id)?.name ?? 'the convoy'}, will not see home again.`); G.save(); }
+    if (s.flagship && !s.sung) { s.sung = true; const T = TWEAKS.sovereign, down = s.hull <= 0 || s.burnt; gain(R(), T.fame); A.by(`You ${down ? 'sank' : 'took'} the ${s.name}`, () => { R().price.britain = Math.max(R().price.britain, T.price); }); jot(`You ${down ? 'sent the Royal Sovereign to the bottom' : 'took the Royal Sovereign'}.`); G.save(); A.tell(`${down ? 'The Royal Sovereign has gone down, Captain, and we did it.' : 'The Royal Sovereign has struck, Captain. To us!'} There is not a tavern in the Indies that will not hear of it. London will hear of it too: ${money(T.price)} silver on your head, and their best ships to come and fetch it.`, 'good', 12); }
     const j = S().job; if (s.job && j?.id === s.job && !j.ready) { j.ready = true; G.save(); A.tell(`That is the end of the ${j.ship}. There is ${j.pay} silver waiting for us at ${portName(j.from)}.`, 'good', 7); }
   }
   /** Lines for the log. */
@@ -166,5 +167,5 @@ export function makeGreat(G, A) {
     const out = [], j = S().job, d = day(), W = S().war; if (j) out.push(`A job for ${bossOf(j.from)?.name ?? 'somebody'} at ${portName(j.from)}: ${j.ready ? `done. Go back for your ${j.pay} silver.` : j.kind === 'letter' ? `a letter for ${portName(j.to)}, ${j.pay} silver. ${Math.ceil(j.until - d)} days left.` : j.kind === 'goods' ? `${j.n} tons of ${GOODS[j.good].name}, ${j.pay} silver. ${Math.ceil(j.until - d)} days left.` : `the ${j.ship}, ${j.captain}, off that coast. ${j.pay} silver. ${Math.ceil(j.until - d)} days left.`}`);
     if (W && (W.side === 'a' || W.side === 'd') && W.over === null) out.push(`You are with ${FOLK[W.side === 'a' ? W.who : W.foe][1]} in the battle for ${towards(W.to)}.`); for (const m of marks().sort((a, b) => b.day - a.day)) out.push(`${m.name}: last heard of on the ${m.when}. It is marked on your chart.`); return out;
   }
-  return { volunteer, arrive, great, company, tick, days, gossip, more, due, marks, boss, tiedUp, finished, log, choose, conclude, heardOf, get hot() { return hot; } };
+  return { volunteer, arrive, great, company, spread, tick, days, gossip, more, due, marks, boss, tiedUp, finished, log, choose, conclude, heardOf, get hot() { return hot; } };
 }

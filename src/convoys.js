@@ -3,12 +3,13 @@
 import { TWEAKS } from './tweaks.js';
 import { at, handling, offing, plot } from './chart.js';
 import { placeOf } from './seas.js';
-/** round: ports, and days spent at each (0: they only pass it on the way home). every: days from one sailing to the next; first: the day the first one gathers. ships: kinds from traffic.js; escorts: how many at the end of that list are men-of-war. */
+/** round: ports, and days spent at each (0: they only pass it on the way home). every: days from one sailing to the next; first: the day the first one gathers. ships: kinds from traffic.js; escorts: how many at the end of that list are men-of-war. once: when the first of its ships is lost it never sails again; flag: that ship's name and her captain's. */
 export const CONVOYS = [
   { id: 'silver', name: 'the Silver Fleet', nation: 'spain', round: [['cartagena', 10], ['portobelo', 12], ['cartagena', 8], ['havana', 10], ['augustine', 0]], every: 112, first: 22, ships: ['treasure', 'galleon', 'fifty', 'frigate'], escorts: 2, words: 'The silver of Peru is in it.' },
   { id: 'mexico', name: 'the Mexico Fleet', nation: 'spain', round: [['veracruz', 14], ['havana', 9], ['augustine', 0]], every: 98, first: 66, ships: ['treasure', 'galleon', 'heavy', 'frigate'], escorts: 2, words: 'Mexican silver, and silks from Manila that came over the mountains on mules.' },
   { id: 'sugar', name: 'the sugar convoy', nation: 'britain', round: [['bridgetown', 9], ['stkitts', 7], ['portroyal', 8], ['turk', 0]], every: 91, first: 58, ships: ['indiaman', 'galley', 'frigate', 'corsair'], escorts: 2, words: 'Sugar and rum, and the planters’ money going home.' },
   { id: 'french', name: 'the Martinique convoy', nation: 'france', round: [['martinique', 9], ['guadeloupe', 6], ['cap', 9], ['turk', 0]], every: 95, first: 80, ships: ['galley', 'armed', 'frigate', 'corsair'], escorts: 2, words: 'Sugar, indigo, and a chest or two for the King of France.' },
+  { id: 'sovereign', name: 'the Royal Sovereign’s squadron', nation: 'britain', round: [['bridgetown', 8], ['stkitts', 5], ['portroyal', 12], ['turk', 0]], every: 120, first: 96, ships: ['firstrate', 'fifty', 'frigate'], escorts: 3, once: true, flag: ['Royal Sovereign', 'Admiral Sir Miles Corbett'], words: 'A hundred guns on three decks, seven hundred men, and two men-of-war to keep her company. There is no silver in her: only glory, if you live.' },
 ];
 export const convoy = (id) => CONVOYS.find((c) => c.id === id) ?? null;
 const roads = new Map(), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), spot = (id) => { const p = placeOf(id); return offing(...at(p.lat, p.lon)); }; let H = null;
@@ -30,6 +31,7 @@ export function whereIs(c, day) {
 /** The day the next one gathers. */
 export const gathers = (c, day) => c.first + Math.max(0, sailing(c, day) + 1) * c.every;
 /** Which of its ships are still in it. lost: { id: { n, l: [numbers] } }, those you have dealt with. */
-export const sailsIn = (c, n, lost = {}) => c.ships.map((kind, i) => ({ kind, i, escort: i >= c.ships.length - c.escorts })).filter((s) => lost[c.id]?.n !== n || !lost[c.id].l.includes(s.i));
+export const over = (c, lost = {}) => !!c.once && !!lost[c.id]?.l.includes(0);
+export const sailsIn = (c, n, lost = {}) => (over(c, lost) ? [] : c.ships).map((kind, i) => ({ kind, i, escort: i >= c.ships.length - c.escorts })).filter((s) => lost[c.id]?.n !== n || !lost[c.id].l.includes(s.i));
 export function strikeOff(lost, id, n, i) { if (lost[id]?.n !== n) lost[id] = { n, l: [] }; if (!lost[id].l.includes(i)) lost[id].l.push(i); return lost; }
 export function readLost(d, num) { const out = {}; if (d && typeof d === 'object') for (const c of CONVOYS) { const q = d[c.id]; if (q && Array.isArray(q.l)) out[c.id] = { n: Math.round(num(q.n, 0, 1e5, 0)), l: [...new Set(q.l.filter((i) => Number.isInteger(i) && i >= 0 && i < c.ships.length))] }; } return out; }

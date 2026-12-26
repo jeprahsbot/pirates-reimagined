@@ -1,6 +1,7 @@
 // Where you stand: rank with each nation, rank among the pirates, the havens you have made, and what your own crew think of you. The rules are in careers.js and towns.js, the numbers in tweaks.js.
 // G is main.js's window, as in affairs.js. A is affairs.js's own: { S, tell, by, money, people, redress, famedHere, notices, tale }.
 import { TWEAKS } from './tweaks.js';
+import { feat } from './faces.js';
 import { DESIGNS, FOES, LADDER, TITLES, TOP, calm, esteem, havensOf, leaning, letterAgainst, licensed, murmur, nextBlack, nextWith, orderOf, orderText, promote, raise, serve, support, title, towards } from './careers.js';
 import { FOLK, HAVENS, NATIONS } from './repute.js';
 import { cutOf, giveHaven, cantGive } from './towns.js';
@@ -27,8 +28,8 @@ export function makeStanding(G, A) {
   // ---- a governor, and rank with his nation
   /** What there is to say to him about your place in their service. */
   function menu(n, id, back) {
-    const c = C(), a = [], o = c.order, r = c.ranks[n], q = nextWith(S(), n); if (R().price[n] >= 1) return a;
-    if (q && !q.lacks.length) a.push(['You sent for me, sir', () => { const w = promote(S(), n); c.told[n] = Math.max(c.told[n], q.rank); if (q.rank === TOP) c.pension[n] = day(); G.sound('bell'); G.save(); back(`${q.rank === TOP ? 'Kneel, Captain. ' : ''}In the name of ${FOLK[n][2]}, you are ${q.rank === 1 ? 'a friend of this port' : `${q.rank === 3 || q.rank === 2 || q.rank === TOP ? 'our' : 'our'} ${title(n, q.rank)}`} from today. ${w}`); }]);
+    const c = C(), a = [], o = c.order, r = c.ranks[n], q = nextWith(S(), n, day()); if (R().price[n] >= 1) return a;
+    if (q && !q.lacks.length) a.push(['You sent for me, sir', () => { const w = promote(S(), n, day()); c.told[n] = Math.max(c.told[n], q.rank); if (q.rank === TOP) c.pension[n] = day(); G.sound('bell'); G.save(); back(`${q.rank === TOP ? 'Kneel, Captain. ' : ''}In the name of ${FOLK[n][2]}, you are ${q.rank === 1 ? 'a friend of this port' : `${q.rank === 3 || q.rank === 2 || q.rank === TOP ? 'our' : 'our'} ${title(n, q.rank)}`} from today. ${w}`); }]);
     if (r === TOP && c.pension[n] !== null && day() - c.pension[n] >= 90) a.push([`Your pension: ${A.money(T.pension)} silver`, () => { c.pension[n] = day(); G.purse.silver += T.pension; G.sound('coin'); G.save(); back('With the thanks of a grateful crown. Sign here, and here.'); }]);
     if (o?.n === n && o.done >= o.need) a.push([`Your orders are carried out: ${A.money(o.pay)} silver`, () => { G.purse.silver += o.pay; c.order = null; serve(S(), n, 'order'); A.by('You carried out a governor’s orders', () => { R().name[n] = Math.min(100, R().name[n] + 6); }); S().told[`order-${n}`] = day() - ANY; G.sound('coin'); G.save(); summons(); back('Well done, Captain. I shall say so in my letter home.'); }]);
     else if (o?.n === n) a.push(['About my orders', () => G.speak(cap(governor(id).name), `${orderText(o, portName)} ${o.done ? `${o.done} of ${o.need} so far. ` : ''}You have ${Math.max(1, Math.ceil(o.until - day()))} days left.`, [['I shall see to it', () => back()], ['I cannot do it after all', () => { c.order = null; S().told[`order-${n}`] = day(); A.by('You gave back a governor’s orders', () => { R().name[n] = Math.max(0, R().name[n] - 3); }); G.save(); back('That is a pity. Somebody else will have to be found.'); }]])]);
@@ -38,7 +39,7 @@ export function makeStanding(G, A) {
   /** Word reaches you that a governor, or the captains, have something for you: by letter in port, or by a packet boat. Until then it waits. */
   function summons() {
     const by = A.post(); if (!by) return;
-    const c = C(); for (const n of NATIONS) { const q = nextWith(S(), n); if (q && !q.lacks.length && R().price[n] < 1 && c.told[n] < q.rank) { c.told[n] = q.rank; A.tell(`${A.brought()}, with a seal on it. The governors of ${FOLK[n][1]} want to see you: call at the governor’s house in any of their ports.`, 'good', 8); } }
+    const c = C(); for (const n of NATIONS) { const q = nextWith(S(), n, day()); if (q && !q.lacks.length && R().price[n] < 1 && c.told[n] < q.rank) { c.told[n] = q.rank; A.tell(`${A.brought()}, with a seal on it. The governors of ${FOLK[n][1]} want to see you: call at the governor’s house in any of their ports.`, 'good', 8); } }
     const b = B(), q = nextBlack(S()); if (by === 'port' && q && !q.lacks.length && b.told < q.rank) { b.told = q.rank; A.tell('The captains have been talking about you. Put in at any pirate haven, and ask the landlord.', 'good', 8); }
   }
   // ---- the captains
@@ -67,7 +68,7 @@ export function makeStanding(G, A) {
   const lawful = (n) => letterAgainst(S(), n);
   // ---- a haven of your own making
   function toPirates(id, crew = 0) {
-    const from = giveHaven(S(), id, day(), G.env.rng), H = TWEAKS.havens; A.by(`You gave ${portName(id)} to the pirates`, () => { for (const n of NATIONS) R().name[n] = Math.max(0, R().name[n] - H.name); if (from) R().price[from] = Math.min(5000, R().price[from] + H.price); }); if (crew) G.ship.crew += crew; A.redress(); felt('haven'); A.unrank(); G.save(); summons();
+    const from = giveHaven(S(), id, day(), G.env.rng), H = TWEAKS.havens; A.by(`You gave ${portName(id)} to the pirates`, () => { for (const n of NATIONS) R().name[n] = Math.max(0, R().name[n] - H.name); if (from) R().price[from] = Math.min(5000, R().price[from] + H.price); }); if (crew) G.ship.crew += crew; A.redress(); feat(S().faces, 'haven', portName(id), day()); felt('haven'); A.unrank(); G.save(); summons();
     G.call(`Up goes the black flag over ${portName(id)}! There will be dancing tonight, and nobody will ever close this port to you.${from ? ` ${cap(FOLK[from][0])} will send a fleet for it one day.` : ''}`, 'good', 10);
   }
   /** One of the ways of dealing with a town that has given in. */
@@ -127,7 +128,7 @@ export function makeStanding(G, A) {
   /** The two ladders, side by side. */
   function ladders(d) {
     const box = el('div', undefined, 'ladders'), a = el('div'), b = el('div'), pic = (id) => { const c = el('canvas'); c.width = 60; c.height = 38; c.setAttribute('aria-hidden', 'true'); paintFlag(c.getContext('2d'), 60, 38, id); return c; }; a.append(el('h4', 'In the service of a nation'));
-    for (const n of NATIONS) { const r = C().ranks[n], q = nextWith(S(), n), p = el('p'); p.dataset.rank = n; p.append(pic(n), el('b', ` ${title(n, r)}`), ` with ${FOLK[n][1]}. ${!q ? 'There is nothing higher.' : q.lacks.length ? `Next, ${title(n, q.rank)}: you need ${list(q.lacks)}.` : `Next, ${title(n, q.rank)}: call on any of their governors.`}`); a.append(p); }
+    for (const n of NATIONS) { const r = C().ranks[n], q = nextWith(S(), n, day()), p = el('p'); p.dataset.rank = n; p.append(pic(n), el('b', ` ${title(n, r)}`), ` with ${FOLK[n][1]}. ${!q ? 'There is nothing higher.' : q.lacks.length ? `Next, ${title(n, q.rank)}: you need ${list(q.lacks)}.` : `Next, ${title(n, q.rank)}: call on any of their governors.`}`); a.append(p); }
     b.append(el('h4', 'Among the pirates')); const q = nextBlack(S()), o = el('ol'); LADDER.forEach((t, i) => { const li = el('li', t); if (i === B().rank) li.dataset.now = 'true'; else if (i < B().rank) li.dataset.past = 'true'; o.append(li); }); o.start = 0; b.append(o, el('p', !q ? 'Every captain on the coast looks up when you come in.' : q.lacks.length ? `Next, ${q.title}: you need ${list(q.lacks)}.${q.lacks.some((l) => l.startsWith('more fame')) ? ' Great ships, men-of-war and forts bring the most fame; small traders bring little.' : ''}` : `Next, ${q.title}: ask any landlord in a pirate haven.`)); box.append(a, b); d.append(box);
   }
   return { menu, council, freeing, ship, fort, handed, battle, venture, held, lawful, felt, havenWay, toPirates, keepAsks, house, days, tiedUp, step, strange, finished, log, ladders, dye, summons, tips, ballot, rivalShip, get rank() { return B().rank; }, titles: TITLES };

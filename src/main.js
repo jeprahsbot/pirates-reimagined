@@ -45,7 +45,8 @@ import { CAREEN, beachHer, beachNear, beaches, cantBeach, finished, shoreGuns, s
 import { makeCamp, restAt } from './camp.js';
 import { JOIN, berthsFor, friendsOf, search, seat } from './joiners.js';
 import { SKILLS } from './money.js';
-import { HANDS, PITCH, atSea, buyRound, greet, inPort, newTavern, pitch, pressed, room, roomAll, sendAboard, sign, temper, willing, wise } from './hands.js';
+import { HANDS, PITCH, atSea, buyRound, greet, inPort, newTavern, pitch, pressed, room, roomAll, sendAboard, sign, signUsual, temper, usual, willing, wise } from './hands.js';
+import { again, known as knownFor, remember, returning } from './faces.js';
 import { makeCards } from './cards.js';
 import { unshared, MATES, PRIZE, SHARES, appraise, cantKeep, needs, dutyOf, learn, quarry, rank, serve, man, newPurse, part, release, rowTo, sell, shareOut, strip, swap, worth } from './fleet.js';
 import { makeAshore } from './ashore.js';
@@ -78,6 +79,7 @@ import { makeCoast } from './coastview.js';
 import { makeAmbience } from './ambience.js';
 import { hints, letGo, makeKeys, read as readKey } from './keys.js';
 import { SQUALL, brew, newWeather, stepWeather, swamp } from './storm.js';
+import { into, landfallIn, nextSquare } from './squares.js';
 import { makeVoyage, wordOf } from './voyage.js';
 import { closeBy, milesTo } from './saga.js';
 import { wayThere } from './sightings.js';
@@ -622,20 +624,23 @@ function barmaid(i, words) {
 }
 function spin(back) { const [who, words] = YARNS[yarn++ % YARNS.length]; speak(who, words, [['Another', () => spin(back)], ['Back to business', back]]); }
 // ---- finding hands: talk, force, or some of each
+/** What the men in a tavern might call you: your highest rank with a nation, the black flag, your fame. */
+const callsYou = () => { const S = affairs.saga, n = NATIONS.reduce((a, b) => (S.career.ranks[b] > S.career.ranks[a] ? b : a)), r = S.career.ranks[n]; return { title: r >= 5 ? title(n, r) : r >= 2 ? `${title(n, r)} for ${FOLK[n][1]}` : null, black: colours === 'black', fame: S.repute.fame }; };
 function recruit(i, words) {
   const t = T.tables[i], who = `${t.name}, with ${t.n} ${t.trade}`, bye = ['Good night', hush];
   if (t.state === 'gone') return speak('An empty table', 'Knocked over stools and spilled rum. Nobody will sit here tonight.', [['Move on', hush]]);
   if (t.state === 'signed') return speak(`${t.n || 'No'} ${t.trade} left at the table`, t.n ? 'The rest of us like it where we are, Captain.' : 'They have all gone down to the ship.', t.n && roomAll(line()) ? [['Then I will take you', () => force(i)], ['Tell me a yarn', () => spin(() => recruit(i))], bye] : [['Tell me a yarn', () => spin(() => recruit(i))], bye]);
   if (!roomAll(line())) return speak(who, 'You have a full crew already, Captain. Sit and drink with us instead.', [['Tell me a yarn', () => spin(() => recruit(i))], bye]);
-  words ??= t.state === 'new' ? greet(T, i, ship, purse.mercy) : t.said.length ? 'Well, Captain? What else?' : t.open; if (t.state === 'new') greet(T, i, ship, purse.mercy); const left = HANDS.turns - t.said.length, a = [];
-  const settleUp = () => { const was = line().map((s) => s.crew), n = sign(t, ship, line()); told(was); if (n) { first('hands'); affairs.took(here.D.id, n); T.friends = (T.friends ?? 0) + friendsOf(n, affairs.draw()); } sound(n ? 'coin' : 'huh'); recruitDone(i, n); };
+  const F = affairs.saga.faces, day = chart.v.day, fame = affairs.saga.repute.fame; if (t.state === 'new') { const h = t.old ? again(t.old, purse.share, env.rng) : env.rng() < 0.75 ? knownFor(F, callsYou(), day, env.rng) : null, w = greet(T, i, ship, purse.mercy, h); words ??= w; } words ??= t.said.length ? 'Well, Captain? What else?' : t.open; const left = HANDS.turns - t.said.length, a = [];
+  const settleUp = (quick = false) => { const was = line().map((s) => s.crew), n = quick ? signUsual(T, t, ship, line(), fame) : sign(t, ship, line()); remember(F, t, n ? 'served' : 'refused', here.D.id, day); told(was); if (n) { first('hands'); affairs.took(here.D.id, n); T.friends = (T.friends ?? 0) + friendsOf(n, affairs.draw()); } sound(n ? 'coin' : 'huh'); recruitDone(i, n); };
+  if (!t.said.length) { const n = Math.min(usual(T, t, fame), roomAll(line())); if (n) a.push([`The usual terms: ${n} of the ${t.n} would come`, () => settleUp(true)]); }
   if (left > 0) for (const k of Object.keys(PITCH)) if (!t.said.includes(k)) a.push([PITCH[k], () => { const r = pitch(t, k, wise(ship, prizes, purse.share)); recruit(i, r.words); }]);
-  if (t.said.length) a.push([left > 0 ? 'Who is with me?' : 'Well? Who is with me?', settleUp]); if (!T.round && !t.rum) a.push(['Buy them a round', () => { buyRound(T, t); ashore.toast(); sound('coin'); recruit(i, 'Your health, Captain! And another!'); }]); a.push(['You are coming with me. All of you', () => force(i)], bye);
+  if (t.said.length) a.push([left > 0 ? 'Who is with me?' : 'Well? Who is with me?', () => settleUp()]); if (!T.round && !t.rum) a.push(['Buy them a round', () => { buyRound(T, t); ashore.toast(); sound('coin'); recruit(i, 'Your health, Captain! And another!'); }]); a.push(['You are coming with me. All of you', () => force(i)], bye);
   speak(who, words, a); $('words').insertAdjacentHTML('afterend', '<p class="fine" id="mood"></p>'); $('mood').textContent = `${t.will >= 80 ? 'They are leaning in. All of them.' : t.will >= 62 ? 'Most of them are nodding.' : t.will >= 45 ? 'A few of them are listening.' : t.will >= 25 ? 'They are not sure of you.' : 'They have turned their backs.'} ${left > 1 ? `They will hear ${left} more things from you.` : left ? 'They will hear one more thing from you.' : 'They have heard enough.'}`;
 }
 /** Says where they went, if some went to your other ships. was: the crews before. */
 function told(was) { const t = whither(line().map((s, i) => [s, Math.round(s.crew - was[i])]).filter(([, n]) => n > 0)); if (t) call(`New hands${t}.`, 'good', 6); }
-const press = (t, won) => { const was = line().map((s) => s.crew), n = pressed(T, t, ship, won, line()); told(was); affairs.took(here.D.id, n); return n; };
+const press = (t, won) => { const was = line().map((s) => s.crew), n = pressed(T, t, ship, won, line()); remember(affairs.saga.faces, t, won ? 'pressed' : 'beaten', here.D.id, chart.v.day); told(was); affairs.took(here.D.id, n); return n; };
 function recruitDone(i, n) { const t = T.tables[i], rest = t.n; speak(t.name, n ? `${rest ? `${n} of us will come, Captain. The rest will stay.` : 'We are your men, Captain. Every one of us.'}` : 'No, Captain. Not one of us. Good night to you.', rest && roomAll(line()) ? [['Then I will take the rest', () => force(i)], ['So be it', hush]] : [['Welcome aboard', hush]]); }
 const ringAt = (ashore) => { // the flattest dry sand near the tavern steps, with room to swing a blade
   let best = null; for (let a = -16; a <= 16; a += 2) for (let b = 9; b <= 24; b += 1.5) { if (Math.abs(a) < 5 && b < 18) continue; const [x, z] = ashore.world(a, b), h = []; let dry = 99, clear = true; for (let u = -4; u <= 4; u += 2) for (let v = -2; v <= 5; v += 1.75) { const [p, q] = ashore.world(a + u, b + v); h.push(ashore.ground(p, q).y); dry = Math.min(dry, shore(p, q)); if (Math.abs(ashore.ground(p, q).y - h[0]) < 0.45 && Math.abs(u) < 4 && !ashore.free(p, q)) clear = false; } const s = Math.max(...h) - Math.min(...h) + Math.hypot(a, b - 14) * 0.01; if (dry > 5 && clear && (!best || s < best.s)) best = { x, z, s, y: Math.max(...h.slice(5, 20)) }; }
@@ -660,7 +665,7 @@ function brawling(dt) {
 const seated = () => seat(T, affairs.bigPort(here.D.id), affairs.draw() * affairs.left(here.D.id));
 function madeFast() { // each time she ties up
   for (const s of others()) if (s.mind && !s.struck && !s.gone) s.mind.calm = true; // she gives you up, and goes on her way
-  affairs.tiedUp(); affairs.note(prices, here.D.id); const n = inPort(T, ship, env.rng); seated(); if (affairs.grudge()) for (const t of T.tables) t.n = Math.min(t.n, 5); if (n) call(`${n} pressed ${n === 1 ? 'man has' : 'men have'} slipped away over the side.`, 'bad', 5);
+  affairs.tiedUp(); affairs.note(prices, here.D.id); const n = inPort(T, ship, env.rng, false, () => returning(affairs.saga.faces, chart.v.day, env.rng)); seated(); if (affairs.grudge()) for (const t of T.tables) t.n = Math.min(t.n, 5); if (n) call(`${n} pressed ${n === 1 ? 'man has' : 'men have'} slipped away over the side.`, 'bad', 5);
 }
 $('prompt').onclick = useSpot;
 const plates = new Map(); // the famous captains' names, over their heads
@@ -1483,7 +1488,8 @@ function getaway(dt) {
 }
 function edgeWatch(dt) { if (enemy === 'open' && !quiet && !asked) for (const s of others()) if (slips(s, ship, HALF)) { call(`${nameOf(s)} has reached the open sea and got away.`, 'warn', 5); affairs.escaped(s); offBoard(s); break; } if (getaway(dt)) return; const e = Math.max(Math.abs(ship.x), Math.abs(ship.z)); if (e < HALF - 200) edged = false; else if (e > HALF - 95 && !edged && enemy === 'open' && !quiet) { edged = true; if (!cantLeave()) leaveAsk(); } }
 /** At the edge of these waters: sail the passage yourself, or leave it to the chart. */
-function leaveAsk(words = 'You are leaving these waters. How will you go?') { ask('The open sea', words, [{ name: 'Sail her yourself', words: 'You keep the wheel. It takes longer, and there is far more to be met with on the way.', act: () => startPass() }, { name: 'Use the chart', words: 'Set a course and leave it to the crew. Quicker, and quieter.', act: openChart }, { name: 'Turn back', words: 'Stay in these waters.', act() {} }]); }
+function leaveAsk(words = 'You are leaving these waters. How will you go?') {
+  const q = nextSquare(chart.v.x, chart.v.y, Math.atan2(ship.x, -ship.z) / rad + turn), p = q && landfallIn(q, chart.v.x, chart.v.y); ask('The open sea', words, [...(q ? [{ name: `Sail on to ${into(q)}`, words: `The crew take her into the next square of the chart${p ? `, to the waters off ${p.name}` : ', out in the open sea'}.`, act() { openChart(); if (chart.open && chart.toSquare(q, true)) $('chgo').click(); } }] : []), { name: 'Use the chart', words: 'Choose any port or square, and leave it to the crew.', act: openChart }, { name: 'Sail her yourself', words: 'You keep the wheel. It takes longer, and there is far more to be met with on the way.', act: () => startPass() }, { name: 'Turn back', words: 'Stay in these waters.', act() {} }]); }
 // ---- a long passage, sailed from the deck. The ship stays at the middle of the board, and the sea, the coasts and other ships go by
 const pass = { on: false, P: null, near: null, track: [], tick: 0, slow: 1 }; let coast = null;
 const passDays = (days) => { hourClock += days * CYCLE; stepAlarm(alarm, days * TWEAKS.escape.talk); cargo.stepMarket(prices, days * 60, env.rng); tideClock += days * 900; affairs.days(days); if (on.careen) for (const s of [ship, ...fleet.map((f) => f.s)]) s.weed = Math.min(100, s.weed + days * 0.5 * (s.fit?.copper ? 0.3 : 1)); };

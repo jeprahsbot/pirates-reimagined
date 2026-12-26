@@ -57,7 +57,8 @@ export function traded(R, nation, tons, gain = 0) { if (NATIONS.includes(nation)
 export function passes(R, id, day) { let h = Math.floor(day / 5) * 7919 + 17; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x5bd1e995) >>> 0; return ((h ^ (h >>> 13)) >>> 0) % 100 >= 25 + R.fame * 0.5; }
 /** The nation most eager for you, if any is hunting and it is time for another. */
 export function hunter(R, day) { if (day - R.hunted < LAW.every) return null; const n = NATIONS.filter((k) => standing(R, k) === 3).sort((a, b) => R.price[b] - R.price[a])[0]; return n ?? null; }
-export const huntShip = (p) => (p > 3600 ? 'heavy' : p > 2600 ? 'frigate' : p > 1600 ? 'warsloop' : 'privateer');
+/** Who they send after you, the biggest first. Each step up in the price has several parties to choose from, all with much the same number of guns between them. */
+export const huntParty = (p, rng) => { const l = TWEAKS.hunters.parties.filter((q) => p > q.over).at(-1) ?? TWEAKS.hunters.parties[0]; return l.sent[Math.floor(rng() * l.sent.length)]; };
 export const fameWord = (f) => (f < 8 ? 'Nobody has heard of you' : f < 20 ? 'A name in one or two taverns' : f < 40 ? 'Known in most harbours' : f < 60 ? 'Famous from Florida to the Main' : f < 80 ? 'Mothers frighten children with your name' : 'There are songs about you');
 /** How a nation feels about you, from -100 (they hunt you) to 100, for the bar in the log. A price on your head outweighs any good name. */
 export function regard(R, n) { const p = R.price[n], L = LAW; if (p < 1) return Math.round(R.name[n]); const at = [[0, 0], [L.cold, 25], [L.shut, 50], [L.hunt, 75], [5000, 100]], i = at.findIndex(([v]) => p <= v), [a, x] = at[i - 1], [b, y] = at[i]; return -Math.max(1, Math.round(x + (y - x) * (p - a) / (b - a))); }

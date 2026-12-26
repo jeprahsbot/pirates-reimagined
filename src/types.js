@@ -58,7 +58,10 @@ export const TYPES = {
   fifty: { name: 'fifty-gun ship', deck: 40.8, wide: 1.68, tall: 2.8, deep: 1.45, draught: 4.4, places: row(12, 15.8, -14), hands: 280, all: 50, prize: 42, weight: 2,
     lay: 17, top: 14.3, light: 17.8, heel: 0.5, turn: 11, accel: 11, carry: 24, sails: 1.8, tough: 3.1, mass: 6.5, polar: SQUARE(17), words: 'Fifty guns on two decks: the smallest ship with a place in the line of battle.' },
   line: { name: 'ship of the line', deck: 45.5, wide: 1.86, tall: 3.15, deep: 1.52, draught: 4.6, places: row(13, 17.8, -15.8), hands: 480, all: 70, prize: 48, weight: 2.6,
-    lay: 19, top: 14.6, light: 20.2, heel: 0.45, turn: 9.5, accel: 13, carry: 27, sails: 2, tough: 3.7, mass: 9, polar: SQUARE(19), words: 'Seventy guns. There is nothing stronger afloat.' },
+    lay: 19, top: 14.6, light: 20.2, heel: 0.45, turn: 9.5, accel: 13, carry: 27, sails: 2, tough: 3.7, mass: 9, polar: SQUARE(19), words: 'Seventy guns on two decks. Only a first-rate is stronger.' },
+  // The Royal Sovereign of 1701: 53.2 m on the gundeck and 15.3 m in the beam. all: a hundred guns on three decks.
+  firstrate: { name: 'first-rate', deck: 53.2, wide: 2.38, tall: 4, deep: 1.62, draught: 4.9, places: row(14, 21, -18.6), hands: 750, all: 100, prize: 60, weight: 3.3,
+    lay: 22, top: 13.8, light: 21.5, heel: 0.38, turn: 7.4, accel: 16, carry: 29, sails: 2.4, tough: 5.4, mass: 14, polar: SQUARE(22), words: 'A hundred guns on three decks, and there is nothing stronger afloat. Slow, deep, and never enough hands.' },
 };
 /** Has she a boom to slam across in a gybe? Sloops, schooners, brigantines and ketches have; ships with square sails and lateens have none. As drawn in ship.js. */
 export const boomed = (s) => ['tradesloop', 'sloop', 'jamaica', 'privateer', 'warsloop', 'schooner', 'brigantine', 'corsair', 'ketch'].includes(s?.type ?? 'sloop');

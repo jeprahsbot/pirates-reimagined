@@ -5,9 +5,14 @@ export const INK = '#221a14', FLAG = { spain: ['#f3ead2', '#b3271e'], britain: [
 const S = 2, FONT = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif', rad = Math.PI / 180; // S: painted pixels to the mile
 const rnd = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const area = (r) => Math.abs(r.reduce((n, p, i) => { const q = r[(i + 1) % r.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+/** Land that runs off the chart goes on well past its edge, with points all along the way: otherwise rounding the corners off would cut a great slice out of the land there. */
+function overEdge(r) {
+  const past = ([x, y]) => [x < 0.5 ? -60 : x > CHART.wide - 0.5 ? CHART.wide + 60 : x, y < 0.5 ? -60 : y > CHART.high - 0.5 ? CHART.high + 60 : y], l = r.map(past); if (l.every((q, i) => q[0] === r[i][0] && q[1] === r[i][1])) return r;
+  return l.flatMap((q, i) => { const s = l[(i + 1) % l.length], n = Math.max(1, Math.ceil(Math.hypot(s[0] - q[0], s[1] - q[1]) / 30)); return Array.from({ length: n }, (_, k) => [q[0] + (s[0] - q[0]) * k / n, q[1] + (s[1] - q[1]) * k / n]); });
+}
 /** A coast as a hand would draw it: small wrinkles left out, corners rounded, little cays drawn larger than life. */
-function drawn(r) {
-  const a = area(r); let p = []; const gap = a > 3000 ? 7 : a > 300 ? 4 : 1.5; for (const q of r) if (!p.length || Math.hypot(q[0] - p[p.length - 1][0], q[1] - p[p.length - 1][1]) > gap) p.push(q); if (p.length < 4) p = r.slice();
+export function drawn(r0) {
+  const r = overEdge(r0), a = area(r0); let p = []; const gap = a > 3000 ? 7 : a > 300 ? 4 : 1.5; for (const q of r) if (!p.length || Math.hypot(q[0] - p[p.length - 1][0], q[1] - p[p.length - 1][1]) > gap) p.push(q); if (p.length < 4) p = r.slice();
   if (a < 260) { const cx = p.reduce((n, q) => n + q[0], 0) / p.length, cy = p.reduce((n, q) => n + q[1], 0) / p.length, k = 1 + 0.5 * (1 - a / 260); p = p.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]); }
   for (let n = 0; n < 2; n++) p = p.flatMap((q, i) => { const s = p[(i + 1) % p.length]; return [[q[0] * 0.75 + s[0] * 0.25, q[1] * 0.75 + s[1] * 0.25], [q[0] * 0.25 + s[0] * 0.75, q[1] * 0.25 + s[1] * 0.75]]; }); return p;
 }

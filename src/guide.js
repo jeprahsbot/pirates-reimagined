@@ -32,7 +32,8 @@ export const TIPS = {
   indiaman: ['Three tall masts on a huge hull.', `${SQ} She takes a long time to gather way, so do not waste it.`, WEAR, 'Her hull is thick. Stand your ground and let smaller ships tire of it.'],
   galleon: ['Three masts and a high stern that catches the wind.', `${SQ} To windward she barely moves. Wait for a fair wind, or find another way round.`, WEAR, 'Let them come to you. Forty guns settle most quarrels.'],
   fifty: ['Three masts and two decks of guns.', `${SQ} Slow to turn, and slow to stop.`, WEAR, 'One full broadside at close range is worth ten far off. Wait for it.'],
-  line: ['Three great masts and seventy guns.', `${SQ} She turns more slowly than anything else afloat, so think two turns ahead.`, WEAR, 'Nothing can stand beside her. Keep quicker ships off your stern.'],
+  line: ['Three great masts and seventy guns.', `${SQ} She turns more slowly than anything else afloat, so think two turns ahead.`, WEAR, 'Hardly anything can stand beside her. Keep quicker ships off your stern.'],
+  firstrate: ['Three great masts, three decks, and a hundred guns.', `${SQ} Nothing afloat turns more slowly, and in light airs she hardly moves. Think three turns ahead, and keep to deep water.`, WEAR, 'One broadside settles most things. She wants hundreds of hands, and her stern is as open as anybody else’s: never let them get behind you.'],
 };
 /** The page for one ship. s: a real one, for her own character. */
 export function pageFor(type, wind = 14) {

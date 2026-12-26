@@ -48,6 +48,7 @@ export const KINDS = {
   halfgalley: { word: 'A Spanish half-galley', type: 'halfgalley', crew: [84, 104], guns: 2, trim: 0.95, hold: HOLD.sloop, base: 420, chest: [30, 80], nerve: 0.4, bold: true, navy: true },
   fifty: { word: 'A fifty-gun ship, on two decks', type: 'fifty', crew: [220, 270], guns: 12, trim: 0.95, hold: HOLD.war, base: 2700, chest: [150, 300], nerve: 0.15, bold: true, navy: true },
   line: { word: 'A ship of the line', type: 'line', crew: [380, 460], guns: 13, trim: 0.95, hold: HOLD.war, base: 3600, chest: [250, 450], nerve: 0.1, bold: true, navy: true },
+  firstrate: { word: 'A first-rate of a hundred guns, on three decks', type: 'firstrate', crew: [640, 700], guns: 14, trim: 0.95, hold: HOLD.war, base: 6500, chest: [700, 1100], nerve: 0.05, bold: true, navy: true }, // only the Royal Sovereign: see convoys.js
 };
 /** most: some of the kind carry more guns than others, up to this many a side. */
 /** bold: she turns and fights when attacked. navy: she carries guns, not cargo. GREAT: never two of these at once. */
@@ -64,8 +65,8 @@ export function giveUp(s, you, mercy = 0) {
   return Math.max(0, Y.base - match(s, you) * Y.match + hurt * Y.hurt + mercy * 0.03 + (you.flag === 'black' ? 0.05 + (you.noted ? TWEAKS.careers.feared : 0) : 0)) * (shot ? 1 : 0.35);
 }
 export const crack = (s) => !!KINDS[s.kind]?.crack && !s.joined;
-export const bold = (s) => !!KINDS[s.kind]?.bold, GREAT = ['privateer', 'warsloop', 'corsair', 'galley', 'armed', 'treasure', 'heavy', 'indiaman', 'galleon', 'frigate', 'halfgalley', 'fifty', 'line'];
-const SHIPS = TRADERS, namesFor = (kind, folk, from) => { const n = NAMED[kind === 'treasure' ? 'galleon' : kind === 'fifty' || kind === 'line' ? 'great' : KINDS[kind].navy && kind !== 'halfgalley' ? 'navy' : kind], l = Array.isArray(n) ? n : n?.[folk]; if (kind === 'packet') return FAST[folk] ?? FAST.merrow; if (kind === 'fifty' || kind === 'line') return l ?? NAMED.navy[folk] ?? SHIPS[folk]; return l ?? (PLACES.find((p) => p.id === from)?.flag === 'danish' ? SHIPS.danish : SHIPS[folk]); };
+export const bold = (s) => !!KINDS[s.kind]?.bold, GREAT = ['privateer', 'warsloop', 'corsair', 'galley', 'armed', 'treasure', 'heavy', 'indiaman', 'galleon', 'frigate', 'halfgalley', 'fifty', 'line', 'firstrate'];
+const SHIPS = TRADERS, namesFor = (kind, folk, from) => { const n = NAMED[kind === 'treasure' ? 'galleon' : ['fifty', 'line', 'firstrate'].includes(kind) ? 'great' : KINDS[kind].navy && kind !== 'halfgalley' ? 'navy' : kind], l = Array.isArray(n) ? n : n?.[folk]; if (kind === 'packet') return FAST[folk] ?? FAST.merrow; if (['fifty', 'line', 'firstrate'].includes(kind)) return l ?? NAMED.navy[folk] ?? SHIPS[folk]; return l ?? (PLACES.find((p) => p.id === from)?.flag === 'danish' ? SHIPS.danish : SHIPS[folk]); };
 const MASTERS = { france: ['Jean Morel', 'Pierre Hardy', 'Luc Tessier', 'Yves Le Goff'], merrow: ['Amos Hale', 'John Tregarth', 'Will Penrose', 'Enoch Stubbs'], telmo: ['Diego Ruiz', 'Mateo Salas', 'Luis Ortega', 'Tomas Vega'], hoorn: ['Piet Visser', 'Cornelis Bak', 'Jan de Wit', 'Hendrik Smit'], parrot: ['Sam Cotter', 'Ruth Avery', 'Josh Finch'] };
 const some = (l, rng) => l[Math.floor(rng() * l.length)], within = ([a, b], rng) => a + rng() * (b - a), rad = Math.PI / 180;
 /** Whose ships sail from a place: which names, colours and masters they have. */

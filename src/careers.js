@@ -11,21 +11,21 @@ export const title = (n, r) => (r === TOP && n === 'spain' ? 'Don' : r === TOP &
 /** Those who are at each other's throats: no letter of marque from both. */
 export const FOES = { britain: ['spain'], spain: ['britain', 'france'], france: ['spain'], dutch: [] };
 const all = (v) => Object.fromEntries(NATIONS.map((n) => [n, v]));
-export const newCareer = () => ({ ranks: all(0), service: all(0), told: all(0), pension: all(null), slips: {}, order: null, black: { rank: 0, prizes: 0, ventures: 0, strong: 0, standing: 0, held: 0, told: 0, share: null, design: 'bones' }, crew: { sour: 0, spot: null, warned: false, ringleader: null }, rival: null, wear: null }); /* wear: the outfit chosen, or null for the finest */
+export const newCareer = () => ({ ranks: all(0), service: all(0), orders: all(0), raised: all(null), told: all(0), pension: all(null), slips: {}, order: null, black: { rank: 0, prizes: 0, ventures: 0, strong: 0, standing: 0, held: 0, told: 0, share: null, design: 'bones' }, crew: { sour: 0, spot: null, warned: false, ringleader: null }, rival: null, wear: null }); /* wear: the outfit chosen, or null for the finest */
 export const RINGLEADERS = ['Jack Penhale', 'Silas Crow', 'Big Harry Voss', 'Meg Tarrant', 'Will Scrope', 'Dirk Pannet'];
 /** What stands between you and the next step with a nation. { rank, title, lacks: [words] }, or null at the top. */
-export function nextWith(S, n) {
-  const C = S.career, r = C.ranks[n] + 1; if (r > TOP) return null; const q = T.nation[r - 1], R = S.repute, lacks = [], left = Math.ceil((q.service - C.service[n]) * 2) / 2; if (R.price[n] >= 1) lacks.push('no price on your head with them'); if (R.name[n] < q.name) lacks.push(`a better name with them (${Math.floor(R.name[n])} of ${q.name})`); if (R.fame < q.fame) lacks.push(`more fame (${Math.floor(R.fame)} of ${q.fame})`); if (left > 0) lacks.push('more done in their service: take a governor’s orders, or their enemies’ ships');
+export function nextWith(S, n, day = Infinity) {
+  const C = S.career, r = C.ranks[n] + 1; if (r > TOP) return null; const q = T.nation[r - 1], R = S.repute, lacks = [], left = Math.ceil((q.service - C.service[n]) * 2) / 2; if (R.price[n] >= 1) lacks.push('no price on your head with them'); if (R.name[n] < q.name) lacks.push(`a better name with them (${Math.floor(R.name[n])} of ${q.name})`); if (R.fame < q.fame) lacks.push(`more fame (${Math.floor(R.fame)} of ${q.fame})`); if (left > 0) lacks.push('more done in their service: take a governor’s orders, or their enemies’ ships'); { const o = (q.orders ?? 0) - C.orders[n], w = Math.ceil((C.raised[n] ?? -Infinity) + T.apart - day); if (o > 0) lacks.push(`${o} more of their governors’ orders carried out`); if (w > 0) lacks.push(`${w} more ${w === 1 ? 'day' : 'days'} in the rank you have`); }
   if (r >= 2) { const e = FOES[n].find((k) => C.ranks[k] >= 2); if (e) lacks.push(`you to give up ${FOLK[e][1]}, who are their enemies`); } if (r === TOP && C.black.rank === TOP) lacks.push('you to be no Admiral of the Black'); return { rank: r, title: title(n, r), lacks };
 }
 /** The governor gives it. Returns the words for what it brings. */
-export function promote(S, n) {
-  const C = S.career, r = ++C.ranks[n]; if (r === 2) esteem(S, 'letter'); if (r === TOP && C.black.rank > 3) C.black.rank = 3;
+export function promote(S, n, day = null) {
+  const C = S.career, r = ++C.ranks[n]; C.raised[n] = day; if (r === 2) esteem(S, 'letter'); if (r === TOP && C.black.rank > 3) C.black.rank = 3;
   return ['', 'You will find our merchants a little kinder.', 'This is a letter of marque. You may take the ships of our enemies in our name, and we shall have work for you.', 'I shall have better-paid work for you, and our merchants will do better by you.', 'You may fly your flag over five ships now, Captain.', `And ${T.pension} silver every three months, for as long as you deserve it.`][r];
 }
 /** Rank is taken away once the price on your head is high enough, or when you turn on them. Returns those who have done so. */
-export function stripped(S, betrayed = null) { const C = S.career, l = NATIONS.filter((n) => C.ranks[n] > 0 && (n === betrayed || S.repute.price[n] >= T.lost)); for (const n of l) { C.ranks[n] = 0; C.service[n] = 0; C.told[n] = 0; C.pension[n] = null; if (C.order?.n === n) C.order = null; } return l; }
-export const serve = (S, n, what) => { if (NATIONS.includes(n)) S.career.service[n] = Math.min(40, S.career.service[n] + T.service[what]); };
+export function stripped(S, betrayed = null) { const C = S.career, l = NATIONS.filter((n) => C.ranks[n] > 0 && (n === betrayed || S.repute.price[n] >= T.lost)); for (const n of l) { C.ranks[n] = 0; C.service[n] = 0; C.orders[n] = 0; C.raised[n] = null; C.told[n] = 0; C.pension[n] = null; if (C.order?.n === n) C.order = null; } return l; }
+export const serve = (S, n, what) => { if (NATIONS.includes(n)) S.career.service[n] = Math.min(40, S.career.service[n] + T.service[what]); if (what === 'order' && NATIONS.includes(n)) S.career.orders[n]++; };
 /** What the pirates think of something you did. */
 export function esteem(S, what) { const B = S.career.black; B.standing = clamp(B.standing + T.regard[what], 0, 100); let fell = false; while (B.rank > 0 && B.standing < T.pirate[B.rank - 1].standing - 20) { B.rank--; fell = true; } return fell; }
 export function nextBlack(S) {
@@ -63,7 +63,7 @@ export const leaning = (p) => (p < 0.3 ? 'Most of them will not look at you.' : 
 // ---- keeping it
 export function readCareer(d, num, clean, isPort) {
   const C = newCareer(), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), day = (v, or = null) => num(v, -99, 1e6, or); d = obj(d); const int = (v, hi) => Math.round(num(v, 0, hi, 0));
-  for (const n of NATIONS) { C.ranks[n] = int(obj(d.ranks)[n], TOP); C.service[n] = num(obj(d.service)[n], 0, 40, 0); C.told[n] = int(obj(d.told)[n], TOP); C.pension[n] = day(obj(d.pension)[n]); const t = day(obj(d.slips)[n]); if (t !== null) C.slips[n] = t; }
+  for (const n of NATIONS) { C.ranks[n] = int(obj(d.ranks)[n], TOP); C.service[n] = num(obj(d.service)[n], 0, 40, 0); C.orders[n] = int(obj(d.orders)[n], 999); C.raised[n] = day(obj(d.raised)[n]); C.told[n] = int(obj(d.told)[n], TOP); C.pension[n] = day(obj(d.pension)[n]); const t = day(obj(d.slips)[n]); if (t !== null) C.slips[n] = t; }
   const o = obj(d.order); if (NATIONS.includes(o.n) && ['ships', 'warship', 'fort', 'dispatch'].includes(o.kind) && isPort(o.from) && (o.kind === 'dispatch' || NATIONS.includes(o.foe)) && (!['fort', 'dispatch'].includes(o.kind) || isPort(o.place))) C.order = { n: o.n, kind: o.kind, from: o.from, foe: NATIONS.includes(o.foe) ? o.foe : null, need: Math.max(1, int(o.need, 5)), done: int(o.done, 5), day: day(o.day, 0), until: day(o.until, 0), pay: int(o.pay, 5000), ...(isPort(o.place) ? { place: o.place } : {}) };
   const b = obj(d.black); Object.assign(C.black, { rank: int(b.rank, TOP), prizes: int(b.prizes, 1e5), ventures: int(b.ventures, 1e4), strong: int(b.strong, 1e4), standing: num(b.standing, 0, 100, 0), held: int(b.held, 100), told: int(b.told, TOP), share: day(b.share), design: DESIGNS[b.design] ? b.design : 'bones' });
   const c = obj(d.crew); Object.assign(C.crew, { sour: num(c.sour, 0, 1000, 0), spot: num(c.spot, -5, 100, null), warned: c.warned === true, ringleader: clean(c.ringleader, 40) || null }); if (C.crew.spot !== null) C.crew.ringleader ??= RINGLEADERS[0];
