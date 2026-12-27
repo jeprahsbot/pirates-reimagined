@@ -96,7 +96,7 @@ export const stepAlarm = (A, dt) => { A.level = Math.max(0, A.level - TRAFFIC.al
 export const spread = (A, what) => { A.level = Math.min(100, A.level + TRAFFIC.alarm[what]); };
 export const shy = (A) => A.level > TRAFFIC.alarm.shy;
 /** How near you may come before a trader takes fright. By night she makes out a flag from no farther than she makes out a ship. */
-const fear = (s, you, A) => you.pals?.includes(nationOf(s)) || (s.anchored && !you.open && you.quiet?.includes(nationOf(s))) ? 0 : /* her nation counts you a friend, or she lies in harbour and they have no quarrel with you */ dread(you.open ? 'black' : you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen, night.seen);
+const fear = (s, you, A) => you.pals?.includes(nationOf(s)) || (s.anchored && !you.open && you.quiet?.includes(nationOf(s))) ? 0 : /* her nation counts you a friend, or she lies at anchor and her people have not closed their ports to you: talk of a prize taken somewhere else does not get them out of their hammocks */ dread(you.open ? 'black' : you.flag, s, A.level, shy(A), (TRAFFIC.see[0] + A.level * TRAFFIC.see[1]) * night.seen, night.seen);
 const threatened = (you) => you.guns?.run >= 1 && !you.gone && !you.struck;
 /** One step of a trader. you: your ship; ports: { id: { berth } }; A: { level }. Events as stepFoe, and { type: 'shy' } when she sees you and runs. */
 /** A longer sea takes longer to cross. */

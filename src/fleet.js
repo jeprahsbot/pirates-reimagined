@@ -44,7 +44,7 @@ export function man(ship, s) {
   const n = needs(s); ship.crew -= n; Object.assign(s, { crew: n, morale: ship.morale, struck: false, taken: false, anchored: false, cut: null, gone: 0, away: false, company: 0, board: null, plug: false, repair: null, ev: null, push: 0, last: null, guns: newGuns() });
   s.won ??= { hull: s.hull, rig: rigHealth(s) }; s.stock ??= newStock(2); s.mind = { mate: { name: NAMES[named++ % NAMES.length], fights: 0 }, shots: 0, spent: false, duty: null, plan: 'cruise', calm: true, escort: true, top: 0, way: null, want: s.heading, next: 0, late: 0, aim: 0, nerve: 3, idle: 0, fall: 0, orders: { helm: 0, sail: 0 } }; return s;
 }
-const FIT = ['stock', 'type', 'sweet', 'nation', 'fit', 'livery', 'kind', 'trim', 'battery', 'hold', 'cargo', 'laden', 'x', 'z', 'heading', 'rigging', 'strain', 'rig', 'hull', 'weed', 'tired', 'name', 'base', 'won'];
+const FIT = ['stock', 'type', 'sweet', 'nation', 'fit', 'livery', 'kind', 'trim', 'battery', 'hold', 'cargo', 'laden', 'x', 'z', 'heading', 'rigging', 'strain', 'rig', 'hull', 'weed', 'topped', 'tired', 'name', 'base', 'won'];
 /** You take her for your own, and your old ship changes places with her. The crews stay with their captains. */
 export function swap(ship, s) { for (const k of FIT) [ship[k], s[k]] = [s[k], ship[k]]; s.tired = !!s.tired; ship.tired = !!ship.tired; for (const q of [ship, s]) { q.speed = 0; q.turn = 0; q.set = 0; q.repair = null; q.plug = false; q.ground = null; } for (const [a, b] of [[ship, s], [s, ship]]) { const n = Math.max(0, a.crew - berths(a)); a.crew -= n; b.crew = Math.min(berths(b), b.crew + n); } } // no more than she has hammocks for
 /** Everything useful comes across: silver, canvas and spars, and her rum. */

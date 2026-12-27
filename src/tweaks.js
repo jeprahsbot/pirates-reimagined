@@ -236,6 +236,16 @@ export const TWEAKS = {
     scrub: 90,        // seconds to clean one side at the waterline
     clean: 0.5,       // how much of the weed that takes off, both sides done
   },
+  // A ship of yours that goes round to a beach by herself while you are in port. Seconds
+  beach: {
+    ask: 30,          // weed, in the hundred, at which her mate asks to go
+    worth: 12,        // and at which you may send her yourself
+    time: 240,        // from your word until she is back at her anchor, or about: one tide
+    out: 60,          // of that, standing out to sea
+    home: 60,         // and coming in again
+    shy: 30,          // longer than that, if you would see her vanish or appear
+    wait: 5,          // after you tie up before anybody asks, and between one mate and the next
+  },
   // Lively harbours
   // Day and night, when it is chosen in Options. Seconds; the four together are one whole day
   hours: {
