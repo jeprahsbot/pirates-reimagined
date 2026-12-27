@@ -81,6 +81,7 @@ function growSloop(type, { len, up, rake = 0, drop = [] }) {
 }
 const CASTLE = [[0, 4], [0.1, 3.72], [0.17, 3.5], [0.19, 2.75], [0.34, 2.5], [0.36, 1.75], [0.6, 1.6], [0.78, 1.7], [0.8, 2.15], [0.93, 2.35], [1, 2.6]]; // a galleon's high stern, in two steps
 const TOWER = [[0, 3.4], [0.12, 3.12], [0.29, 2.76], [0.3, 2.1], [0.32, 1.72], [0.6, 1.62], [0.8, 1.7], [0.82, 2], [0.93, 2.2], [1, 2.45]];
+const POOP = [[0, 3.86], [0.135, 3.6], [0.15, 2.94], [0.29, 2.74], [0.305, 1.74], [0.6, 1.62], [0.8, 1.7], [0.82, 2], [0.93, 2.2], [1, 2.45]]; // a fifty-gun ship: a poop deck over the captain's cabin, a quarterdeck before it, and the waist
 const COUNTER = [[0, 1.2], [0.048, 0.98], [0.066, -3.05], [0.5, -2.7], [0.84, -2.42], [0.9, -2.15], [0.94, -1.65], [0.97, -0.9], [0.99, 0.2], [1, 1.9]], BROAD = [[0, 0.95], [0.05, 0.85], [0.08, 0.2], [0.15, 0.15], [0.38, 0.85], [0.55, 1], [0.7, 0.95], [0.85, 0.55], [1, 0.1]]; // a ship of the line: her sternpost nearly upright, and a broad counter hung out over it
 const lateen = (mast, low, peak, clew, on) => ({ kind: 'lateen', key: 'main', mast, low, peak, clew, on });
 Object.assign(SHIPS, {
@@ -107,7 +108,7 @@ Object.assign(SHIPS, {
   treasure: grow('treasure', { len: 1.39, up: 1.25, wide: 1.4, drop: [2, 5, 8], rail: CASTLE, lower: TYPES.treasure.places.slice(1).map((z) => z - 1.25), sails: [(Y, Z) => square(0, Y(3.4), Y(7.2), 5.3, 5.5, [0, 0, 0, 1, 1], { up: false, course: true, sprit: true, out: true, key: 'head', z: Z(-22.4) })] }),
   indiaman: grow('indiaman', { len: 1.3, up: 1.2, wide: 1.24, mizzen: true, rail: TOWER, lower: [14, 10.6, 7.2, 3.8, 0.4, -3, -6.4, -9.8] }),
   galleon: grow('galleon', { len: 1.28, up: 1.16, wide: 1.32, drop: [2, 5, 8], rail: CASTLE, lower: TYPES.galleon.places.slice(1).map((z) => z - 1.2), sails: [(Y, Z) => square(0, Y(3.4), Y(7.2), 5, 5.2, [0, 0, 0, 1, 1], { up: false, course: true, sprit: true, out: true, key: 'head', z: Z(-22.4) })] }),
-  fifty: grow('fifty', { len: 1.3, up: 1.24, wide: 1.26, mizzen: true, rail: TOWER, lower: TYPES.fifty.places.slice(1).map((z) => z - 1.3) }),
+  fifty: grow('fifty', { len: 1.3, up: 1.24, wide: 1.26, mizzen: true, rail: POOP, lower: TYPES.fifty.places.slice(1).map((z) => z - 1.3), foot: COUNTER, full: BROAD, grand: { tiers: 3, wall: 0.85, wales: [1, 3], drop: 0.35, back: 0x7a4a2a, fronts: [[0.135, 0.15], [0.29, 0.305]] } }),
   line: grow('line', { len: 1.45, up: 1.36, wide: 1.4, mizzen: true, rail: TOWER, lower: TYPES.line.places.slice(1).map((z) => z - 1.35), foot: COUNTER, full: BROAD, grand: { tiers: 2, wall: 1.1, wales: [1, 3.15] } }),
   firstrate: grow('firstrate', { len: 1.69, up: 1.5, wide: 1.6, mizzen: true, rail: [[0, 2.8], [0.12, 2.68], [0.21, 2.6], [0.22, 2.4], [0.35, 2.3], [0.36, 1.92], [0.6, 1.84], [0.78, 1.88], [0.8, 2.14], [0.93, 2.26], [1, 2.42]], foot: COUNTER, full: BROAD, grand: { tiers: 3, wall: 1.45, wales: [1.25, 3.35], wreaths: true },
     decks: [[TYPES.firstrate.places.map((z) => z - 0.9), 0.3], [TYPES.firstrate.places.map((z) => z - 0.1), 0.64], [TYPES.firstrate.places.filter((z) => z > 7.6 || z < -14.8), 0.9]], sails: [(Y, Z) => square(0, Y(3.4), Y(7.2), 5.6, 5.8, [0, 0, 0, 1, 1], { up: false, course: true, sprit: true, out: true, key: 'head', z: Z(-22.4) })] }),
@@ -128,8 +129,8 @@ function hull(paint, G) {
   const pt = (i, j, side) => { const t = i / S, y = level(t, j); return [side * halfWidth(t, y), y, zAt(t)]; };
   const tri = (a, b, c, tone) => { pos.push(...a, ...b, ...c); for (let n = 0; n < 3; n++) col.push(tone.r, tone.g, tone.b); };
   for (const side of [-1, 1]) for (let i = 0; i < S; i++) for (let j = 0; j < rows; j++) {
-    const a = pt(i, j, side), b = pt(i + 1, j, side), c = pt(i + 1, j + 1, side), d = pt(i, j + 1, side);
-    if (side > 0) { tri(a, b, c, tones[j]); tri(a, c, d, tones[j]); } else { tri(a, c, b, tones[j]); tri(a, d, c, tones[j]); }
+    const a = pt(i, j, side), b = pt(i + 1, j, side), c = pt(i + 1, j + 1, side), d = pt(i, j + 1, side), tone = D.grand?.fronts && j < 4 && i / S < 0.2 && foot(i / S) > 0.12 ? tones[4] : tones[j]; /* under the counter it is planking: the pale stuff belongs below the water */
+    if (side > 0) { tri(a, b, c, tone); tri(a, c, d, tone); } else { tri(a, c, b, tone); tri(a, d, c, tone); }
   }
   // the raked stern board with its arched top
   const edge = D.grand ? sternEdge(G) : [[-1.75, 2.0], [-1.95, 2.55], [-1.93, 3.2], [-1.6, 3.6], [-0.9, 3.8], [0, 3.86], [0.9, 3.8], [1.6, 3.6], [1.93, 3.2], [1.95, 2.55], [1.75, 2.0]].map(([x, y]) => [x * W, y * E, END + (y - 2) * E * 0.46]);
@@ -295,6 +296,7 @@ function build(type, paint) {
     else m.aloft.add(v.sail.mesh);
     return v;
   });
+  /* what she sets on a jury mast: whatever her mainmast carries as a storm sail, or else its lowest sail */ const low = sails.filter((v) => v.m === main && !v.up && !v.sprit), jury = low.find((v) => v.on[1] > 0) ?? low[0];
   const waving = pacer(), pennant = new Sail(bunting('black'), 12, 2), flyG = new THREE.Group(), high = STANDING[type] ?? 1; // the greater the ship, the greater her flag
   flyG.position.set(...on(main, main.truck, main.top ? 0.36 : 0)); flyG.add(pennant.mesh); main.topG.add(flyG); flyG.userData.y = flyG.position.y; let struck = 0;
   // what a merchantman carries on deck, lashed down where the guns would be
@@ -359,7 +361,7 @@ function build(type, paint) {
     s.brace += (-lee * clamp((170 - a) * 0.46, 0, 52) - s.brace) * ease(1.4);
     const puff = clamp(windKn / 14, 0.35, 1.15), belly = (1 - s.shake) * puff, swing = clamp(Math.abs(s.boom), 9, 48) * rad;
     for (const v of sails) {
-      const m = v.m, ok = (!v.out || rig.sprit) && (!v.up || rig.topmast) && (m === main || rig.mast !== 'jury'); v.set += ((ok ? v.on[i0] + (v.on[i0 + 1] - v.on[i0]) * part : 0) - v.set) * ease(0.5); const on = v.set, mesh = v.sail.mesh, health = rig[v.key]; mesh.material = clothFor(health);
+      const m = v.m, ok = (!v.out || rig.sprit) && (!v.up || rig.topmast) && (m === main || rig.mast !== 'jury'), much = v.on[i0] + (v.on[i0 + 1] - v.on[i0]) * part; v.set += ((!ok ? 0 : v === jury && rig.mast === 'jury' && !v.on[1] ? 0.75 * Math.min(1, state.set) : much) - v.set) * ease(0.5); const on = v.set, mesh = v.sail.mesh, health = rig[v.key]; mesh.material = clothFor(health);
       if (v.kind === 'gaff') {
         v.boomG.rotation.y = s.boom * rad; const up = v.foot + (v.jaw - v.foot) * on, back = m.RAKE * (up - 3) + 0.25, lowered = 1 - clamp(on / 0.25, 0, 1), peak = (33.1 - 29.8 * lowered) * rad; // lowered, the gaff lies along the boom
         mesh.visible = on > 0.04; v.bundle.visible = on < 0.9; v.gaffG.position.set(0, up + 0.5 * lowered, back); v.gaffG.rotation.x = 29.8 * lowered * rad;

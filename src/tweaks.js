@@ -243,6 +243,7 @@ export const TWEAKS = {
     hail: { fort: 250, ship: 190, wait: 20 }, // metres at which a fort or a man-of-war challenges a ship with no lights, and seconds to answer
     calm: 0.6,        // how often the wind dies to almost nothing at dusk near land, as a part of one
     breeze: [6, 9],   // knots of the breeze off the shore, until morning
+    mainland: [1200, 10], // only land this big sends one out (square sea miles: Jamaica and Puerto Rico do, Barbados and the Bahamas do not), and only this many miles from it
     tavern: 5,        // more men at each table in a tavern at night
   },
   harbour: {
@@ -266,6 +267,7 @@ export const TWEAKS = {
     greedy: 0.4,      // each further ship you board there the same night: the chance is multiplied by this
     aside: 60,        // metres farther from the way in than the other ships that the guard ship lies
     sight: 900,       // how far off she sees it, in metres
+    row: { far: 700, secs: 3.5, speed: 6 }, // at anchor within this many metres of the jetty you can have yourself rowed ashore; seconds you watch the boat pull away, and how fast it goes
     boats: { big: 6, mid: 3, small: 1, speed: 2.6, wait: [12, 45] }, // rowing boats; how fast; how long they lie alongside
     plain: [250, 210], // metres beyond which a ship at anchor is drawn the simple way, and nearer than which she is drawn in full again
     made: 4,          // ships about off a town you gave to the pirates: fewer traders call there

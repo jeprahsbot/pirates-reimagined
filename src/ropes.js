@@ -12,7 +12,7 @@ export function makeRopes(port) {
   const men = [0, 3].map((b, i) => { const p = pirate(i ? 1 : 3, 'haul'), [x, , z] = port.bollards[b]; p.position.set(x - 1.7, 2.85, z); p.rotation.order = 'ZYX'; p.rotation.y = -Math.PI / 2; p.scale.setScalar(1.2); p.castShadow = true; group.add(p); return p; });
   const a = new THREE.Vector3(), b = new THREE.Vector3(), tip = new THREE.Vector3(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), d = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), none = new THREE.Quaternion();
   return { group, update(ship, body, time) {
-    const M = ship.moored?.beach || ship.moored?.hook ? null : ship.moored; rope.visible = knot.visible = !!M; let n = 0, k = 0;
+    const M = ship.moored?.beach || ship.moored?.hook || ship.moored?.road ? null : ship.moored; rope.visible = knot.visible = !!M; let n = 0, k = 0;
     const work = M && !M.fast && M.t > 1.2; men.forEach((o, i) => { o.rotation.x = work ? 0.12 + Math.sin(time * 3 + i) * 0.2 : Math.sin(time * 0.8 + i) * 0.03; });
     if (!M) return; body.updateMatrixWorld(); const side = M.heading === 180 ? 1 : -1, flip = -side, T = typeOf(ship), end = T.deck / 2 - 9.35;
     for (const [z, bol, start, late] of LINES) {

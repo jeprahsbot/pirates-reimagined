@@ -60,7 +60,7 @@ export function rowTo(ship, s) { const crew = Math.min(berths(s), Math.round(s.c
 export function station(lead, n, port, spot = null, train = 1) {
   const wing = (n % 2 ? 1 : -1) * (1 + Math.floor(n / 2));
   if (spot && lead.moored) return { ...spot, still: true };
-  const B = lead.moored?.beach?.site; if (B) return { x: B.x + B.nx * (120 + n * 45), z: B.z + B.nz * (120 + n * 45), still: true }; if (lead.moored?.hook) { const h = lead.heading * Math.PI / 180, a = wing * 70; return { x: lead.x + Math.cos(h) * a - Math.sin(h) * 40, z: lead.z + Math.sin(h) * a + Math.cos(h) * 40, still: true }; } if (lead.moored || lead.off) return { x: port.berth.x + 105 + (n > 1 ? 60 : 0), z: port.berth.z + wing * 45, still: true };
+  const B = lead.moored?.beach?.site; if (B) return { x: B.x + B.nx * (120 + n * 45), z: B.z + B.nz * (120 + n * 45), still: true }; if (lead.moored?.hook || lead.moored?.road) { const h = lead.heading * Math.PI / 180, a = wing * 70; return { x: lead.x + Math.cos(h) * a - Math.sin(h) * 40, z: lead.z + Math.sin(h) * a + Math.cos(h) * 40, still: true }; } if (lead.moored || lead.off) return { x: port.berth.x + 105 + (n > 1 ? 60 : 0), z: port.berth.z + wing * 45, still: true };
   const h = lead.heading * Math.PI / 180, two = train > 2, d = PRIZE.astern * ((two ? Math.floor(n / 2) : n) + 1) + Math.max(0, typeOf(lead).deck - 18.7), a = two ? (n % 2 ? 1 : -1) * TWEAKS.fleet.beside / 2 : 0; /* three or more sail in two short columns */ return { x: lead.x - Math.sin(h) * d + Math.cos(h) * a, z: lead.z + Math.cos(h) * d + Math.sin(h) * a, still: Math.abs(lead.speed) < 1 && lead.set < 0.3 };
 }
 /** One step of a ship of yours under orders: 'follow', 'attack' or 'clear' (stay out of range). friends: your other ships, to be given room. */
@@ -70,8 +70,8 @@ export function serve(s, lead, n, foe, duty, friends, world, env, port, dt) {
   const now = duty === 'follow' ? null : duty; if (now) m.pace = 1; if (m.duty !== now) Object.assign(m, { duty: now, escort: !now, calm: !now, way: null, next: 0, tack: 0, fall: 0, wear: 0, aim: 0, spring: false, fast: false }); m.near = friends;
   const r = now ? stepFoe(s, foe, world, env, dt) : follow(s, lead, n, world, env, port, dt); if (r.shells.length) m.shots++; return r;
 }
-/** Which of your ships the enemy goes for: the nearest, though she would rather have you, and does not change her mind lightly. */
-export function quarry(foe, lead, mates, was) { let best = lead, least = 1e9; for (const s of [lead, ...mates]) { if (s.gone) continue; const v = Math.hypot(s.x - foe.x, s.z - foe.z) * (s === lead ? 0.8 : s.mind.duty === 'attack' ? 1 : 1.4) * (s === was ? 0.75 : 1); if (v < least) { least = v; best = s; } } return best; }
+/** Which of your ships the enemy goes for: the nearest, though she would rather have you, and does not change her mind lightly. One that has struck is let alone while there is another to fight. */
+export function quarry(foe, lead, mates, was) { let best = lead, least = 1e9; for (const s of [lead, ...mates]) { if (s.gone || (s.struck && mates.some((q) => !q.gone && !q.struck))) continue; const v = Math.hypot(s.x - foe.x, s.z - foe.z) * (s === lead ? 0.8 : s.mind.duty === 'attack' ? 1 : 1.4) * (s === was ? 0.75 : 1); if (v < least) { least = v; best = s; } } return best; }
 /** One step of a ship that follows you. She fires if env.foe comes into her sights, but does not leave the line. */
 export function follow(s, lead, n, world, env, port, dt) {
   const m = s.mind, p = station(lead, n, port, m.spot, world.train), d = Math.hypot(p.x - s.x, p.z - s.z), to = Math.atan2(p.x - s.x, s.z - p.z) * 180 / Math.PI, ahead = d < 160 && Math.abs(wrap180(to - lead.heading)) > 95;

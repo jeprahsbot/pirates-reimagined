@@ -10,6 +10,13 @@ import { KNOWS } from './yard.js';
 export const AWAY = -60000, isDeep = (id) => id.startsWith('deep:'); // metres off the board
 /** How far off the nearest land is on the chart, in miles, and where. */
 export function landGap(x, y) { let d = 1e9, to = null; for (const r of SHAPES) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))), u = a[0] + dx * k, v = a[1] + dy * k, e = Math.hypot(x - u, y - v); if (e < d) { d = e; to = [u, v]; } } return { d, to }; }
+/** Is there land enough by this harbour to cool at night and send a breeze out to sea? A small island does not: the trade wind blows straight over it. */
+const sized = (r) => Math.abs(r.reduce((n, a, i) => { const b = r[(i + 1) % r.length]; return n + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2, airy = new Map();
+export function breezy(id) {
+  if (airy.has(id)) return airy.get(id); const p = PLACES.find((q) => q.id === id), [big, near] = TWEAKS.hours.mainland; let yes = false;
+  if (p) { const [x, y] = at(p.lat, p.lon); yes = SHAPES.some((r) => sized(r) >= big && r.some((a, i) => { const b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - k * dx, y - a[1] - k * dy) <= near; })); }
+  airy.set(id, yes); return yes;
+}
 /** Whose waters she is in: a harbour's, if one is near; if not, the open sea. */
 export const watersAt = (x, y) => { const n = nearest(x, y); return n.d <= TWEAKS.seas.port ? n.id : `deep:${n.id}:${x.toFixed(1)}:${y.toFixed(1)}`; };
 /** Where to stand to see the coast from the open sea: never so close that it would lie on the board. */
