@@ -35,9 +35,9 @@ export const newAdviser = () => ({ held: {}, said: {}, t: 0 });
 export const newCounsel = () => ({ quiet: 12, helm: newAdviser(), quarter: newAdviser() });
 /** What the helmsman sees amiss, the most pressing first. c: { ship, wind, want (sail ordered, 0 to 4), busy, swell, full, flat, best } */
 export function helmSees(c) {
-  const { ship: s, wind, want } = c, a = Math.abs(s.angle), T = typeOf(s), b = c.best ??= best(s.type, wind); if (want === 0 || T.oars) return null; if (a < 38 + T.lay && s.speed < 1.2) return 'irons';
+  const { ship: s, wind, want } = c, a = Math.abs(s.angle), T = typeOf(s), b = c.best ??= best(s.type, wind, s.rig?.mast === 'jury'); if (want === 0 || T.oars) return null; if (a < 38 + T.lay && s.speed < 1.2) return 'irons';
   if ((c.swell ?? 0) > TWEAKS.seas.big * 0.95 && a > 158 && s.speed > 2) return 'lee'; if (a < b.up - 5 && a > 30 && s.speed < b.upSpeed * 0.85) return 'pinch';
-  if (c.busy) return null; if (a > 168 && b.down < 166) return 'dead'; if (want < 3 && wind < 15) return 'more'; if ((c.full ?? 0) > TWEAKS.seas.big && c.full - c.open > 0.3) return 'rising'; if ((c.swell ?? 0) > TWEAKS.seas.big && c.flat) return 'flat'; return null;
+  if (c.busy) return null; if (a > 168 && b.down < 166) return 'dead'; if (want < 3 && wind < 15 && s.rig?.mast !== 'jury') return 'more'; if ((c.full ?? 0) > TWEAKS.seas.big && c.full - c.open > 0.3) return 'rising'; if ((c.swell ?? 0) > TWEAKS.seas.big && c.flat) return 'flat'; return null;
 }
 /** And the quartermaster. c: { ship, busy, flight, gain (metres a second), out: { to, d }, wants, plunder } */
 export function quarterSees(c) {

@@ -1,10 +1,10 @@
 // The sailing guide: what each ship likes, worked out from the same rules she sails by, and a few words of advice. No page code in here.
 import { targetSpeed } from './sailing.js';
-import { TYPES } from './types.js';
+import { TYPES, underJury } from './types.js';
 const rad = Math.PI / 180, cache = new Map();
-/** Her best angles in a given wind. up: closest worth steering; made: knots gained to windward; fast: her fastest point; down: the best angle for getting to leeward. */
-export function best(type, wind = 14) {
-  const key = `${type} ${Math.round(wind)}`; if (cache.has(key)) return cache.get(key); const T = TYPES[type] ?? TYPES.sloop, o = { up: 0, made: 0, upSpeed: 0, fast: 0, top: 0, down: 180, lee: 0 }, w = Math.max(4, Math.round(wind)), p = w <= 18 ? 1 : w <= 25 ? 0.8 : w <= 33 ? 0.5 : 0.25;
+/** Her best angles in a given wind. up: closest worth steering; made: knots gained to windward; fast: her fastest point; down: the best angle for getting to leeward. jury: she is under a jury mast. */
+export function best(type, wind = 14, jury = false) {
+  const key = `${type} ${Math.round(wind)}${jury ? ' jury' : ''}`; if (cache.has(key)) return cache.get(key); const whole = TYPES[type] ?? TYPES.sloop, T = jury ? underJury(whole) : whole, o = { up: 0, made: 0, upSpeed: 0, fast: 0, top: 0, down: 180, lee: 0 }, w = Math.max(4, Math.round(wind)), p = jury ? 0.2 : w <= 18 ? 1 : w <= 25 ? 0.8 : w <= 33 ? 0.5 : 0.25;
   for (let a = 34; a <= 180; a++) { const v = targetSpeed(a, w, p, T), g = v * Math.cos(a * rad); if (a >= 38 + T.lay && g > o.made) Object.assign(o, { up: a, made: g, upSpeed: v }); if (v > o.top) Object.assign(o, { fast: a, top: v }); if (-g > o.lee) Object.assign(o, { down: a, lee: -g }); } cache.set(key, o); return o;
 }
 /** The most wind she likes under each sail: more and she is no faster, or something may break. */

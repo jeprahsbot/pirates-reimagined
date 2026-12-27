@@ -2,6 +2,7 @@
 // The sloop is measured from a plan (see ship.js). The others are ours, to sizes of the time:
 //   galley: the Whydah of 1715, about 31 to 34 m, 300 tons, 18 guns; brigantine: a Greenwich model of 1740, 85 ft by 23 ft; schooner: a guess at a small one, for no plan of so early a date was found.
 // Everything is beside the sloop's unless it says otherwise. top and light: a long hull has a high top speed, but needs a strong wind to reach it.
+import { TWEAKS } from './tweaks.js';
 const FORE = [[0, 0], [38, 0], [50, 0.6], [60, 0.73], [75, 0.87], [90, 0.95], [110, 1], [135, 0.96], [160, 0.8], [180, 0.72]];
 /** A square-rigger's speeds round the compass. lay: how much further off the wind than a sloop she must steer. */
 const SQUARE = (lay) => [[0, 0], [38 + lay, 0], [50 + lay, 0.55], [61 + lay, 0.73], [76 + lay, 0.89], [91 + lay, 0.97], [135, 1], [160, 0.96], [180, 0.88]];
@@ -68,7 +69,11 @@ export const boomed = (s) => ['tradesloop', 'sloop', 'jamaica', 'privateer', 'wa
 export const SLOOPS = ['tradesloop', 'sloop', 'jamaica', 'privateer', 'warsloop'], isSloop = (t) => SLOOPS.includes(t);
 /** What a new captain begins with, and what is waiting at the jetty for one who has lost everything. */
 export const STARTER = { type: 'tradesloop', kind: 'sloop', battery: 3, hold: 60, trim: 1, base: 260, sweet: 0 };
-export const typeOf = (s) => TYPES[s?.type] ?? TYPES.sloop;
+const stumps = new Map();
+/** How a ship of this type sails under a jury mast: slow, and a long way off the wind. All else about her is the same. */
+export function underJury(T) { if (!stumps.has(T)) { const J = TWEAKS.jury, lay = Math.max(J.lay, T.lay + J.worse), off = lay - T.lay; stumps.set(T, { ...T, lay, top: T.top * J.speed, polar: T.polar.map(([a, v]) => [a && a + off, v]) }); } return stumps.get(T); }
+/** Her type, as she sails now. */
+export const typeOf = (s) => { const T = TYPES[s?.type] ?? TYPES.sloop; return s?.rig?.mast === 'jury' ? underJury(T) : T; };
 /** Every gun she carries, on both sides and both decks. This is the figure shown to the captain. */
 export const gunsOf = (s) => { const T = typeOf(s), b = s?.battery ?? T.places.length; return T.all ? Math.round(T.all * b / T.places.length) : b * 2; };
 export const gunsWord = (s) => { const n = gunsOf(s); return `${n || 'no'} ${n === 1 ? 'gun' : 'guns'}`; };

@@ -44,7 +44,7 @@ export function makeWater(U, n) {
       float gust(vec2 p) { vec2 q = p - uDrift; return smoothstep(0.3, 0.8, sin(q.x * 0.011 + sin(q.y * 0.017) * 1.3) * sin(q.y * 0.013 + sin(q.x * 0.009) * 1.7)); }
       vec4 rip(vec2 p, float size, float a, vec2 go) { float c = cos(a), s = sin(a); mat2 m = mat2(c, s, -s, c); vec4 t = texture2D(uTile, m * (p / size) + go); t.xy = (t.xy * 2.0 - 1.0) * m; return t; }
       void main() {
-        float away = distance(cameraPosition, vP); if (uHaze > 0.5 && away > uFar) { gl_FragColor = vec4(uHazeC, 1.0); return; }
+        float away = distance(cameraPosition, vP); if (uHaze > 0.5 && away > uFar) { gl_FragColor = vec4(uHazeC, 0.5); return; }
         vec2 p = vP.xz, o = p + uOff, grad = vec2(0.0); float h = 0.0;
         for (int i = 0; i < ${n}; i++) { float a = uW[i].x * p.x + uW[i].y * p.y - uW[i].z; h += uW[i].w * sin(a); grad += uW[i].w * uW[i].xy * cos(a); }
         h *= vL; grad *= vL; float r = (dot(p, uRidge.xy) - uRidge.z) / uWide, up = uRidge.w * exp(-r * r), great = up / max(uRidge.w, 0.01); grad += uRidge.xy * (-2.0 * r / uWide * up);
@@ -66,7 +66,7 @@ export function makeWater(U, n) {
         // the sky in it
         float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F = min(F, 0.62) * (1.0 - 0.35 * blow * (1.0 - close)); vec3 R = reflect(-V, Nn); R.y = abs(R.y) + 0.04; vec3 sky = skyAt(normalize(R), uHazeC); sky = mix(sky, vec3(0.16, 0.20, 0.23), uGale * 0.6);
         vec3 c = mix(body, sky, F * (1.0 - 0.45 * (1.0 - sh)));
-        vec3 H = normalize(V + uSunD); float nh = max(dot(Nn, H), 0.0), rough = mix(420.0, 90.0, clamp(blow + (1.0 - close) * 0.4, 0.0, 1.0)), glint = pow(nh, rough) * rough * 0.012 * sh * (1.0 - uGale * 0.85) * (1.0 - uMurk); glint *= smoothstep(0.02, 0.2, uSunD.y) * (0.35 + 0.65 * smoothstep(0.15, 0.6, a3.a)); c += uSunC * min(glint, 2.2);
+        vec3 H = normalize(V + uSunD); float nh = max(dot(Nn, H), 0.0), rough = mix(420.0, 90.0, clamp(blow + (1.0 - close) * 0.4, 0.0, 1.0)), glint = pow(nh, rough) * rough * 0.012 * sh * (1.0 - uGale * 0.85) * (1.0 - uMurk); glint *= smoothstep(0.02, 0.2, uSunD.y) * (0.35 + 0.65 * smoothstep(0.15, 0.6, a3.a)); { float high = smoothstep(260.0, 900.0, away), way = pow(max(H.y, 0.0), 70.0), fleck = mix(smoothstep(0.54, 0.86, noise(o * vec2(0.42, 0.75) + a2.xy * 2.5) * 0.7 + noise(o * 0.09) * 0.3), 0.2, smoothstep(1600.0, 3200.0, away)); glint *= mix(1.0, ${TWEAKS.look.sunHigh.toFixed(3)} * way * (0.30 + 5.0 * fleck), high); } /* from high up the sparkle spreads over half the sea, so there it is weaker and broken into flecks, and the shallows and the chart lines show through */ c += uSunC * min(glint, 2.2);
         // foam: whitecaps, the wake, and the surf
         vec4 f1 = rip(o + small * 6.0, 17.0, 0.9, vec2(uT * 0.006, 0.0)), f2 = rip(o, 41.0, 2.8, vec2(0.0, uT * 0.004)); float bub = f1.b * 0.65 + rip(o, 5.3, 3.6, vec2(uT * 0.02)).b * 0.45 * close + f1.a * 0.25;
         vec2 wl = vec2(dot(o, vec2(-uDown.y, uDown.x)), dot(o, uDown)); float torn = noise(vec2(wl.x * 0.34, wl.y * 0.95) + a3.xy * 1.2) * 0.6 + noise(vec2(wl.x * 0.9, wl.y * 2.3)) * 0.4;
@@ -80,6 +80,6 @@ export function makeWater(U, n) {
         c *= 1.0 - 0.6 * uMurk; c = mix(c, min(c, vec3(1.08)), uSkyDark);
         for (int i = 0; i < ${LAMPS}; i++) { if (i >= uLamps) break; vec3 L = uLamp[i].xyz - vP; float l = length(L), n = max(dot(normalize(vec3(Nn.x * 0.8, Nn.y, Nn.z * 0.8)), normalize(V + L / l)), 0.0); c += (1.0 - foam * 0.6) * (1.0 - smoothstep(0.55, 0.90, V.y)) * vec3(6.0, 3.2, 1.0) * uLamp[i].w * pow(n, 240.0) / (1.0 + l * 0.035); } // lanterns, drawn out into streaks by the waves. After the line above, so that the finish still knows them for lamplight
         vec2 q = abs(fract(p / 200.0 + 0.5) - 0.5) * 200.0, wdt = fwidth(p) * 0.9 + 0.12; float line = 1.0 - min(smoothstep(0.0, wdt.x, q.x), smoothstep(0.0, wdt.y, q.y)); c = mix(c, vec3(0.93, 0.87, 0.70), line * 0.16 * smoothstep(500.0, 1300.0, uDist));
-        float dist = smoothstep(min(350.0, uFar * 0.4), uFar, away); c = mix(c, uHazeC, uHaze * dist * dist); gl_FragColor = vec4(c, 1.0);
+        float dist = smoothstep(min(350.0, uFar * 0.4), uFar, away); c = mix(c, uHazeC, uHaze * dist * dist); gl_FragColor = vec4(c, 0.5); // the 0.5 is a mark: it tells the finish that this is water
       }` });
 }

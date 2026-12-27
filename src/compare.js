@@ -4,7 +4,7 @@ import { callIt, gunsOf, typeOf } from './types.js';
 import { rigHealth } from './rig.js';
 const sweet = (s) => ((s.sweet ?? 0) > 0.6 ? 'Sweet' : (s.sweet ?? 0) > 0.2 ? 'Good' : (s.sweet ?? 0) < -0.6 ? 'Dull' : (s.sweet ?? 0) < -0.2 ? 'Rather dull' : 'Middling');
 /** Clean, sound and well trimmed: her best on a reach, and how close she will lie. */
-export function sails(s) { const b = best(s.type ?? 'sloop'), k = (1 + 0.05 * (s.sweet ?? 0)) * (s.fit?.copper ? 1.03 : 1); return { reach: b.top * k, up: b.up - 3 * (s.sweet ?? 0) }; }
+export function sails(s) { const b = best(s.type ?? 'sloop', 14, s.rig?.mast === 'jury'), k = (1 + 0.05 * (s.sweet ?? 0)) * (s.fit?.copper ? 1.03 : 1); return { reach: b.top * k, up: b.up - 3 * (s.sweet ?? 0) }; }
 /** Rows of { id, name, a, b, better }: a is hers, b is yours, better is 1, 0 or -1 for her. */
 export function compare(her, mine) {
   const h = sails(her), m = sails(mine), rig = (s) => (s.rig?.mast ? rigHealth(s) : s.rigging ?? 100), T = typeOf(her), U = typeOf(mine), out = [];

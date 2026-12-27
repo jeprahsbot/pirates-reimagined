@@ -7,6 +7,15 @@ export function readGrog(d, num) { const q = d && typeof d === 'object' ? d : {}
 /** Casks for one round, casks there is room for, and rounds left, with any rum in the hold counted in. */
 export const round = (crew) => Math.max(1, Math.ceil(crew / R.men)), roomIn = (S, crew) => Math.max(0, round(crew) * R.most - S.grog.casks);
 export const casksIn = (S, s) => S.grog.casks + Math.floor(s.cargo?.rum ?? 0) * R.ton, rounds = (S, s) => Math.floor(casksIn(S, s) / round(s.crew));
+/** Days to leave between rounds: by then they have forgotten the last one, and it cheers them as much as ever. */
+export const every = Math.ceil(1 / R.fade);
+/** Tons of rum to hold back at a store, so that the crew's own supply can be made up to the full. */
+export const keepBack = (S, s) => Math.ceil(roomIn(S, s.crew) / R.ton);
+/** What a trip of so many days asks for, a round every few days: { rounds, casks }. */
+export const forTrip = (days, crew) => { const n = Math.ceil(days / every); return { rounds: n, casks: n * round(crew) }; };
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], casks = (n) => `${n} ${n === 1 ? 'cask' : 'casks'}`;
+/** The ration, in words. */
+export const ration = (crew) => `A round for your ${crew} hands takes ${casks(round(crew))}, and one every ${NUM[every] ?? every} days does them the most good.`;
 const habitNow = (S, day) => Math.max(0, S.grog.habit - R.fade * Math.max(0, day - S.grog.last));
 /** Why there can be no round just now, or null. */
 export const dry = (S, s, day) => (day - S.grog.last < 1 ? 'They have had their rum today, Captain. Tomorrow.' : rounds(S, s) < 1 ? 'There is not enough rum aboard for all hands. The taverns sell it by the cask.' : null);

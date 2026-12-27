@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp } from './sailing.js';
 import { ink } from './land.js';
 import { pirate } from './crew.js';
-import { TYPES } from './types.js';
+import { TYPES, typeOf } from './types.js';
 import { shown } from './colours.js';
 import { bunting, pacer, ripple } from './flagpole.js';
 import { painter } from './painter.js';
@@ -347,7 +347,7 @@ function build(type, paint) {
     for (const m of masts) { m.fall.rotation.z = -state.fell * s.fall; m.topFall.rotation.z = -state.fell * s.topFall; m.fall.scale.y = rig.mast === 'jury' ? 0.55 : 1; m.fall.visible = m === main || rig.mast !== 'jury'; m.topFall.visible = rig.mast !== 'jury'; }
     lower.visible = rig.mast === 'up'; upperLines.visible = rig.topmast && rig.mast === 'up';
     s.sprit = drop(s.sprit, !rig.sprit, 0.95); spritFall.rotation.x = -s.sprit; outLines.visible = rig.sprit && rig.mast === 'up'; jibLines.visible = rig.sprit && rig.topmast && rig.mast === 'up';
-    const twa = state.angle, a = Math.abs(twa), lee = twa > 0 ? -1 : 1, luff = a < 42 + T.lay ? 1 : 0, ease = (r) => Math.min(1, dt / r);
+    const twa = state.angle, a = Math.abs(twa), lee = twa > 0 ? -1 : 1, luff = a < 42 + typeOf(state).lay ? 1 : 0, ease = (r) => Math.min(1, dt / r);
     let want = luff ? lee * 4 : lee * clamp((a - 38) * 0.56 + 9, 8, 78);
     const out = state.ground?.work && state.ground.p > 0.06; if (out) want = lee * 80; if (state.moored) want = 0;
     boomHands.forEach((h, i) => { h.visible = !!out && i < Math.ceil((state.ground.hands ?? 4) * Math.min(1, state.ground.p * 4)); });

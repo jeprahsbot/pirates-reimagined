@@ -17,6 +17,8 @@ export const TWEAKS = {
     cloudShade: 0,    // how much sun a cloud takes off the sea under it: 0 is none, 0.7 is plain to see. Off until it has been looked at and agreed
     seabed: 1.5,      // how bright the net of light on the sand is, where it is shallow: 0 is none
     surfaces: 1,      // painted plaster and tiles on the houses: 0 is plain colour
+    sunHigh: 0.16,    // how strongly the sun sparkles on the sea seen from high up: 1 is as strong as close by, which burns out to white
+    lampsAshore: 1,   // how brightly the tavern's lamps and lit windows light what is round them when you walk ashore at night: 0 is not at all
     lampsOnSea: 1,    // how bright lanterns shine back off the water at night: 0 is not at all
   },
   // What you hear. How fast each kind of sound fades with distance is in sound.js
@@ -33,6 +35,12 @@ export const TWEAKS = {
     door: 0.7,        // outside, by the bar
     inside: 1,        // when you have walked in
     hush: 0.4,        // while somebody speaks to you: 0.4 of what it was
+  },
+  // A ship under a jury mast, yours or anybody's
+  jury: {
+    speed: 0.6,       // her best speed beside what so small a sail would give a sound ship
+    lay: 20,          // degrees further off the wind than a whole sloop: nobody points closer than this
+    worse: 2,         // and a ship that points badly already loses this much more. Any more, and the biggest could never work off a lee shore
   },
   // How captains keep clear of other ships. Metres of open water between the two hulls, bow to stern
   steering: {

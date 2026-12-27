@@ -36,8 +36,11 @@ export function shift(from, into) {
   trim(from); return [moved, tons(from)];
 }
 export const held = (ships) => { const c = {}; for (const s of ships) for (const [g, n] of Object.entries(s.cargo ?? {})) if (n > 0) c[g] = (c[g] ?? 0) + n; return c; };
-/** Sells every ton of one kind out of all these holds. Returns the silver. */
-export function sellGoods(M, port, g, ships) { const n = held(ships)[g] ?? 0, v = offer(M, port, g, n); for (const s of ships) if (s.cargo) { s.cargo[g] = 0; trim(s); } const q = M[port].goods[g]; q.glut = Math.min(1 - HOLD.floor, q.glut + n * dropAt(port)); return v; }
+/** Sells one kind out of all these holds: every ton, or at most so many. What is kept goes to the first ship, as far as she has room. Returns the silver. */
+export function sellGoods(M, port, g, ships, most = Infinity) {
+  const n = Math.min(most, held(ships)[g] ?? 0), v = offer(M, port, g, n); let left = n; for (const s of [...ships].reverse()) if (s.cargo) { const k = Math.min(left, s.cargo[g] ?? 0); s.cargo[g] = (s.cargo[g] ?? 0) - k; left -= k; trim(s); }
+  const [a, ...rest] = ships; for (const s of rest) { const k = Math.min(s.cargo?.[g] ?? 0, Math.floor(spare(a))); if (k > 0) { s.cargo[g] -= k; a.cargo ??= {}; a.cargo[g] = (a.cargo[g] ?? 0) + k; trim(a); trim(s); } }
+  const q = M[port].goods[g]; q.glut = Math.min(1 - HOLD.floor, q.glut + n * dropAt(port)); return v; }
 // ---- buying: each port sells the two goods it has most of, always for more than it would give you for them
 export const BUY = { over: 1.15, rise: TR.rise, most: TR.most, lot: 10 }; // what the merchant adds; how much each ton bought raises the price; where his stock ends; tons in a small lot
 /** Silver a ton to buy here. extra: what a cold port adds. */
