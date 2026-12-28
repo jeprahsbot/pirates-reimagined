@@ -517,8 +517,9 @@ function goAshore(on, keep = false) {
 $('land').onclick = $('bland').onclick = () => goAshore(true); $('aboard').onclick = () => goAshore(false);
 let spoken = 0; // until when somebody is speaking, for the band
 let face = null; // whoever is talking, if he is somebody worth looking at
-function speak(who, words, answers) { spoken = performance.now() + clamp(words.length * 55, 1800, 9000); document.body.classList.toggle('sandy', !here.D.stone); face = affairs.faceOf(who); $('mood')?.remove(); $('goods')?.remove(); if (feet.on || !door) delete $('talk').dataset.at; else $('talk').dataset.at = door; $('who').textContent = who; $('words').textContent = words; $('talk').hidden = false; $('prompt').hidden = true; chat = answers; $('answers').replaceChildren(...answers.map(([label, act], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${i + 1}  ${label}`; b.onclick = act; return b; })); }
-function hush() { face = null; $('talk').hidden = true; chat = []; const f = back; back = null; if (f && !feet.on && ship.moored?.fast) f(); else door = null; }
+let hail = null; // a mate has stopped you in the street: seconds for which you may walk on and still answer him
+function speak(who, words, answers) { hail = null; spoken = performance.now() + clamp(words.length * 55, 1800, 9000); document.body.classList.toggle('sandy', !here.D.stone); face = affairs.faceOf(who); $('mood')?.remove(); $('goods')?.remove(); if (feet.on || !door) delete $('talk').dataset.at; else $('talk').dataset.at = door; $('who').textContent = who; $('words').textContent = words; $('talk').hidden = false; $('prompt').hidden = true; chat = answers; $('answers').replaceChildren(...answers.map(([label, act], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${i + 1}  ${label}`; b.onclick = act; return b; })); }
+function hush() { face = hail = null; $('talk').hidden = true; chat = []; const f = back; back = null; if (f && !feet.on && ship.moored?.fast) f(); else door = null; }
 const leaveTown = () => { back = null; hush(); };
 // ---- the port board: every door in the town, without the walk. The same people, the same words and the same prices as on foot
 let back = null, door = null, boardWas = ''; // back: where you return to when a talk ends. door: whose picture hangs over the talk
@@ -627,7 +628,7 @@ function stood(s, won) {
 }
 function endWar(won) { const w = war; w.over = true; if (bout) { bout = null; swords.close(); feet.brawl = null; endView(swordsman); swordsman.group.visible = false; } goAshore(false); scene.remove(w.M.group); scrap(w.M.group); war = null; keys.clear(); w.then({ won, lost: Math.max(0, w.first - w.men) }); }
 function useSpot() {
-  const p = feet.near; if (!p || chat.length || war) return; if (p.id === 'ship') return goAshore(false); if (strand) return beachSpot(p); if (p.id === 'keeper') return keeper();
+  const p = feet.near; if (p && hail !== null && !war) hush(); if (!p || chat.length || war) return; if (p.id === 'ship') return goAshore(false); if (strand) return beachSpot(p); if (p.id === 'keeper') return keeper();
   if (p.id === 'captains') return affairs.captains(); if (p.id.startsWith('famed:')) return affairs.talk(p.id.slice(6)); if (p.id === 'govern') return affairs.house(); if (p.id === 'boss') return affairs.boss(); if (p.id === 'notices') return openLedger(true, 'wanted'); if (p.id === 'arms') return armourer(); if (p.id.startsWith('girl')) return barmaid(+p.id[4]);
   if (p.id === 'yard') return shipwright(); if (p.id === 'store') return merchant();
   if (p.id === 'table2') { if (document.pointerLockElement) document.exitPointerLock(); return cards.show(); } recruit(+p.id[5]);
@@ -705,7 +706,7 @@ function showNames() {
 }
 function walkStep(dt) {
   cards.step(dt); if (bout) return brawling(dt); if (cards.C.open) { $('prompt').hidden = true; return; }
-  const want = { ahead: down('w', 'arrowup') - down('s', 'arrowdown'), side: down('d') - down('a'), turn: down('arrowright') - down('arrowleft'), run: keys.has('shift') }; if (chat.length && (want.ahead || want.side)) hush(); ashore.step(want, dt); showPurse();
+  const want = { ahead: down('w', 'arrowup') - down('s', 'arrowdown'), side: down('d') - down('a'), turn: down('arrowright') - down('arrowleft'), run: keys.has('shift') }; if (hail > 0) hail -= dt; if (chat.length && !(hail > 0) && (want.ahead || want.side)) hush(); ashore.step(want, dt); showPurse();
   if (strand?.live(dt, time) === 'felled') { const C = ship.moored?.beach; if (C) { C.wood = (C.wood ?? 0) + 1; for (const q of strand.felled) land.userData.fell(q[0], q[1]); sound('hit'); call(C.wood < STRAND.wood ? `Down she comes! The work on the ship goes quicker. ${STRAND.wood - C.wood} more would help.` : 'That is wood enough. They are working like demons over there!', 'good', 5); } }
   if (war) feet.near = null; const p = feet.near; $('prompt').hidden = !p || !!chat.length; if (p && $('prompt').dataset.id !== p.id) { $('prompt').dataset.id = p.id; $('prompt').textContent = `${p.text} (E)`; }
 }
@@ -843,7 +844,7 @@ function berthFor(s) { // a place in your line: a model, a wake and a sea of her
 function leave(f) { f.look.group.visible = f.wake.mesh.visible = false; spares.push({ look: f.look, wake: f.wake }); }
 /** You are at the jetty or on the sand: your other ships drop anchor close by, and weigh when you do. True while she lies there. */
 function liesBy(s, dt) {
-  const m = s.mind, B = ship.moored?.beach?.site, there = ship.moored && !ship.gone && (ship.moored.fast || B || (ship.moored.hook && ship.moored.hook.up === null)) && !affairs.siege; if (s.beach) { m.spot = s.beach.far; return false; } if (!there) { m.spot = null; m.lag = 0; s.scrub = null; s.asked = false; if (s.anchored) { weigh(s); m.next = 0; } return false; }
+  const m = s.mind, B = ship.moored?.beach?.site, there = ship.moored && !ship.gone && (ship.moored.fast || B || (ship.moored.hook && ship.moored.hook.up === null)) && !affairs.siege; if (s.beach) { m.spot = s.beach.far; return false; } if (!there) { m.spot = null; m.lag = 0; s.scrub = null; s.asked = s.hailed = false; if (s.anchored) { weigh(s); m.next = 0; } return false; }
   if (!m.spot) { const at = B ?? (ship.moored.fast && !ship.moored.road ? port.berth : ship), out = B ? Math.atan2(B.nx, -B.nz) / rad : 90; m.spot = anchorage(s, at, out, shore, [...others(), ship, ...fleet.filter((q) => q.s !== s).flatMap((q) => [q.s, ...(q.s.mind.spot ? [q.s.mind.spot] : [])])]); m.lag = 0; } if (!m.spot) return false;
   if (!s.anchored) { const d = Math.hypot(m.spot.x - s.x, m.spot.z - s.z); m.lag += dt; if (!s.ground && !s.off && (d < 28 || (d < 130 && m.lag > 45) || (d < 200 && m.lag > 75)) && swings(s, s.x, s.z, shore)) { dropHook(s); call(`The ${s.name} has dropped anchor close by.`, '', 3); }
     else if (m.lag > 80 && !s.ground && !s.off) { const k = 5 * dt / Math.max(d, 1), x = s.x + (m.spot.x - s.x) * k, z = s.z + (m.spot.z - s.z) * k; if (shore(x, z) < -12) { Object.assign(s, { x, z, speed: 0, set: Math.max(0, s.set - dt) }); return true; } } } // she could not fetch it under sail: the boats tow her in
@@ -869,11 +870,11 @@ function atBeach(f, dt) {
 /** You leave before she is done: she comes as she is. */
 function offBeach(f) { if (!f.s.beach) return; const p = comeAway(f.s); f.s.mind.spot = null; f.s.mind.lag = 0; if (p !== null && !f.s.gone) call(p < 0.03 ? `The ${f.s.name} has come away with us, before the scraping had begun.` : `The ${f.s.name} has come off the beach early, ${Math.round(p * 100)}% done.`, 'warn', 5); }
 let askIn = 0;
-/** A mate whose ship is foul asks once in each port, when nobody else is talking to you. */
+/** A mate whose ship is foul asks once in each port, when nobody else is talking to you. If you have gone ashore already he finds you in the street; walk on without a word, and he asks again when you are back at the harbour. */
 function matesAsk(dt) {
-  if (!ship.moored?.fast || !inTown()) { askIn = TWEAKS.beach.wait; return; } if (feet.on || chat.length || asked || bout || war || cards.C.open || skiff || regatta.on || regatta.open || !$('ledger').hidden) { askIn = Math.max(askIn, 1.5); return; } if ((askIn -= dt) > 0) return;
-  const want = mine().filter((f) => !f.s.gone && wantsBeach(f.s) && !cantSend(f)), f = want.find((q) => !q.s.asked); if (!f) return; askIn = TWEAKS.beach.wait; f.s.asked = true; const { s } = f;
-  speak(s.mind.mate.name, `The ${s.name} is foul below, Captain. It costs her ${slower(s, FOUL.drag)}% of her speed. May I take her round to a beach and scrape her? We would be back in about ${Math.round(TWEAKS.beach.time / 60)} minutes.`, [['Go', () => { hush(); sendToBeach([f]); }], ...(want.length > 1 ? [['All of you go', () => { hush(); for (const q of want) q.s.asked = true; sendToBeach(want); }]] : []), ['Not now', hush]]);
+  if (!ship.moored?.fast || !inTown()) { askIn = TWEAKS.beach.wait; return; } if ((feet.on && feet.near && feet.near.id !== 'ship') || chat.length || asked || bout || war || cards.C.open || skiff || regatta.on || regatta.open || !$('ledger').hidden) { askIn = Math.max(askIn, 1.5); return; } if ((askIn -= dt) > 0) return;
+  const want = mine().filter((f) => !f.s.gone && wantsBeach(f.s) && !cantSend(f)), f = want.find((q) => !q.s.asked && !(feet.on && q.s.hailed)); if (!f) return; askIn = TWEAKS.beach.wait; const { s } = f, street = feet.on, told = (l) => { for (const q of want) q.s.hailed = false; for (const q of l) q.s.asked = true; hush(); }; if (street) for (const q of want) q.s.hailed = true; else s.asked = true;
+  speak(s.mind.mate.name, `The ${s.name} is foul below, Captain. It costs her ${slower(s, FOUL.drag)}% of her speed. May I take her round to a beach and scrape her? We would be back in about ${Math.round(TWEAKS.beach.time / 60)} minutes.`, [['Go', () => { told([f]); sendToBeach([f]); }], ...(want.length > 1 ? [['All of you go', () => { told(want); sendToBeach(want); }]] : []), ['Not now', () => told([f])]]); if (street) hail = TWEAKS.beach.hail;
 }
 function convoy(world, dt) {
   world.train = train().length; const past = (s) => !s || (s.fort && affairs.siege !== s) || s.gone || s.taken || s.struck || s.away || s.freed || !s.mind; if (fought && past(fought)) { fought = before && before !== fought && !past(before) && away(before) < 900 ? before : null; before = null; } /* a stray ball may bring in a bystander, who gives up at once: then they go back to the ship you were fighting */ if (order !== 'follow' && past(target1)) { setOrder('follow', true); if (fleet.some((f) => !f.s.gone)) call('Fall in astern!', 'good', 2.5); } // an order is about one ship, and ends with her

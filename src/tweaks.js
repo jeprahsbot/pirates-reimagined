@@ -245,6 +245,7 @@ export const TWEAKS = {
     home: 60,         // and coming in again
     shy: 30,          // longer than that, if you would see her vanish or appear
     wait: 5,          // after you tie up before anybody asks, and between one mate and the next
+    hail: 8,          // when he stops you in the street: how long you may walk on and still answer him
   },
   // Lively harbours
   // Day and night, when it is chosen in Options. Seconds; the four together are one whole day
